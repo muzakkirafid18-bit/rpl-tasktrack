@@ -220,3 +220,50 @@ export function validateImportPayload(payload) {
     subjects: cleanSubjects && cleanSubjects.length > 0 ? cleanSubjects : null,
   }
 }
+
+export function cycleTaskStatusValue(currentStatus) {
+  if (currentStatus === 'todo') return 'in_progress'
+  if (currentStatus === 'in_progress') return 'done'
+  return 'todo'
+}
+
+export function applyUrgencyPreset(tasks, urgencyPreset = 'all', now = new Date()) {
+  if (!Array.isArray(tasks)) return []
+  if (urgencyPreset === 'urgent') {
+    return tasks.filter(
+      (task) => task.status !== 'done' && getDeadlineInfo(task.deadline, task.status, now).isUrgent
+    )
+  }
+  if (urgencyPreset === 'high') {
+    return tasks.filter((task) => task.priority === 'high')
+  }
+  return tasks
+}
+
+export function groupTasksForLedger(tasks, now = new Date()) {
+  const groups = {
+    urgent: [],
+    in_progress: [],
+    upcoming: [],
+    done: [],
+  }
+
+  for (const task of tasks || []) {
+    if (task.status === 'done') {
+      groups.done.push(task)
+    } else if (getDeadlineInfo(task.deadline, task.status, now).isUrgent) {
+      groups.urgent.push(task)
+    } else if (task.status === 'in_progress') {
+      groups.in_progress.push(task)
+    } else {
+      groups.upcoming.push(task)
+    }
+  }
+
+  return [
+    { key: 'urgent', title: 'HARI INI & MEPET', tasks: groups.urgent },
+    { key: 'in_progress', title: 'SEDANG DIKERJAKAN', tasks: groups.in_progress },
+    { key: 'upcoming', title: 'MENDATANG', tasks: groups.upcoming },
+    { key: 'done', title: 'TUNTAS', tasks: groups.done },
+  ]
+}

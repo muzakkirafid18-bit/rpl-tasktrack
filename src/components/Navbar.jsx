@@ -1,3 +1,4 @@
+import React from 'react'
 import { Plus, BookOpen, HardDriveDownload, ArrowUp } from 'lucide-react'
 
 export default function Navbar({
@@ -19,7 +20,7 @@ export default function Navbar({
           <a
             href="#workspace"
             aria-label="RPL TaskTrack"
-            className="inline-grid shrink-0 border border-[var(--ink)] font-mono text-[10px] leading-none font-medium tracking-[0.22em] text-[var(--ink)] uppercase no-underline"
+            className="inline-grid min-h-[44px] min-w-[44px] shrink-0 content-center border border-[var(--ink)] font-mono text-[10px] leading-none font-medium tracking-[0.22em] text-[var(--ink)] uppercase no-underline"
           >
             <span className="px-2 pt-1.5 pb-1">RPL</span>
             <span className="border-t border-[var(--ink)] px-2 pt-1 pb-1.5">Task</span>
@@ -27,7 +28,7 @@ export default function Navbar({
 
           <div className="hidden min-w-0 sm:block">
             <p className="mono-label truncate text-[var(--soft)]">
-              Papan Kerja · Manajemen Tugas Siswa
+              Jurnal Tugas · Rekayasa Perangkat Lunak
             </p>
           </div>
         </div>

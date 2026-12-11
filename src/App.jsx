@@ -1,14 +1,19 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { useTasks } from './hooks/useTasks'
 import { useLocalStorage } from './hooks/useLocalStorage'
-import { calculateStats, filterAndSortTasks } from './utils/taskUtils'
+import {
+  applyUrgencyPreset,
+  calculateStats,
+  cycleTaskStatusValue,
+  filterAndSortTasks,
+} from './utils/taskUtils'
 import ColdwaterFogHero from './components/ColdwaterFogHero'
 import KineticBand from './components/KineticBand'
 import Navbar from './components/Navbar'
 import MobileBottomNav from './components/MobileBottomNav'
-import SummaryCards from './components/SummaryCards'
-import FilterBar from './components/FilterBar'
-import TaskListView from './components/TaskListView'
+import JournalRail from './components/JournalRail'
+import QuickAddBar from './components/QuickAddBar'
+import TaskLedgerView from './components/TaskLedgerView'
 import TaskKanbanView from './components/TaskKanbanView'
 import TaskModal from './components/TaskModal'
 import SubjectManagerModal from './components/SubjectManagerModal'
@@ -19,6 +24,7 @@ const DEFAULT_FILTERS = {
   subjectId: 'all',
   priority: 'all',
   status: 'all',
+  urgencyPreset: 'all',
   sortBy: 'deadline',
 }
 
@@ -30,6 +36,7 @@ export default function App() {
     updateTask,
     deleteTask,
     setTaskStatus,
+    cycleTaskStatus,
     clearCompletedTasks,
     addSubject,
     deleteSubject,
@@ -108,7 +115,7 @@ export default function App() {
   const stats = useMemo(() => calculateStats(tasks), [tasks])
 
   const filteredTasks = useMemo(
-    () => filterAndSortTasks(tasks, filters),
+    () => applyUrgencyPreset(filterAndSortTasks(tasks, filters), filters.urgencyPreset),
     [tasks, filters]
   )
 
@@ -116,7 +123,8 @@ export default function App() {
     filters.query.trim() !== '' ||
     filters.subjectId !== 'all' ||
     filters.priority !== 'all' ||
-    filters.status !== 'all'
+    filters.status !== 'all' ||
+    filters.urgencyPreset !== 'all'
 
   const scrollToWorkspace = (nextView) => {
     if (nextView === 'list' || nextView === 'kanban') {
@@ -172,6 +180,20 @@ export default function App() {
     setTaskStatus(id, status)
     const label = status === 'done' ? 'Selesai' : status === 'in_progress' ? 'Proses' : 'Todo'
     showToast(`Status diubah ke ${label}.`)
+  }
+
+  const handleCycleStatus = (id) => {
+    const target = tasks.find((t) => t.id === id)
+    if (!target) return
+    const next = cycleTaskStatusValue(target.status)
+    cycleTaskStatus(id)
+    const label = next === 'done' ? 'Selesai' : next === 'in_progress' ? 'Proses' : 'Todo'
+    showToast(`Status diubah ke ${label}.`)
+  }
+
+  const handleQuickAdd = (data) => {
+    addTask(data)
+    showToast('Tugas baru berhasil ditambahkan.')
   }
 
   const handleClearCompleted = () => {
@@ -262,7 +284,7 @@ export default function App() {
         >
           <div className="cold-text-shadow flex flex-col gap-2 border-b border-[var(--hair)] pb-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="mono-label text-[var(--soft)]">01 · Dashboard Tugas</p>
+              <p className="mono-label text-[var(--soft)]">01 · Jurnal Tugas Lapangan</p>
               <h2 className="mt-1.5 text-2xl font-medium tracking-[-0.03em] text-[var(--ink)] sm:text-3xl">
                 {['Agenda', '&', 'Progres', 'Belajar'].map((word, idx) => (
                   <span key={word} className="kinetic-word-clip mr-[0.26em] last:mr-0">
@@ -281,45 +303,56 @@ export default function App() {
             </p>
           </div>
 
-          <SummaryCards
-            stats={stats}
-            activeStatusFilter={filters.status}
-            onQuickStatusFilter={(status) => setFilters((prev) => ({ ...prev, status }))}
-          />
-
-          <FilterBar
-            filters={filters}
-            onChangeFilters={(partial) => setFilters((prev) => ({ ...prev, ...partial }))}
-            onResetFilters={() => setFilters(DEFAULT_FILTERS)}
-            subjects={subjects}
-            viewMode={viewMode}
-            onChangeView={setViewMode}
-            doneCount={stats.done}
-            onClearCompleted={handleClearCompleted}
-            totalFiltered={filteredTasks.length}
-          />
-
-          {viewMode === 'kanban' ? (
-            <TaskKanbanView
-              tasks={filteredTasks}
-              subjectMap={subjectMap}
-              onStatusChange={handleStatusChange}
-              onEdit={handleEditTask}
-              onDelete={handleDeleteTask}
-              onOpenNewTaskWithStatus={handleOpenNewTask}
-            />
-          ) : (
-            <TaskListView
-              tasks={filteredTasks}
-              subjectMap={subjectMap}
-              hasActiveFilters={hasActiveFilters}
-              onStatusChange={handleStatusChange}
-              onEdit={handleEditTask}
-              onDelete={handleDeleteTask}
-              onOpenNewTask={() => handleOpenNewTask('todo')}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[296px_minmax(0,1fr)] lg:gap-8">
+            <JournalRail
+              stats={stats}
+              subjects={subjects}
+              taskCountBySubject={taskCountBySubject}
+              filters={filters}
+              onChangeFilters={(partial) => setFilters((prev) => ({ ...prev, ...partial }))}
               onResetFilters={() => setFilters(DEFAULT_FILTERS)}
+              onClearCompleted={handleClearCompleted}
+              onOpenSubjects={() => setSubjectsModalOpen(true)}
+              onOpenBackup={() => setBackupModalOpen(true)}
             />
-          )}
+
+            <div className="min-w-0 space-y-5">
+              <QuickAddBar
+                subjects={subjects}
+                defaultSubjectId={subjects[0]?.id || 'umum'}
+                filters={filters}
+                onChangeFilters={(partial) => setFilters((prev) => ({ ...prev, ...partial }))}
+                viewMode={viewMode}
+                onChangeView={setViewMode}
+                onQuickAdd={handleQuickAdd}
+                onOpenNewTaskModal={() => handleOpenNewTask('todo')}
+                totalFiltered={filteredTasks.length}
+              />
+
+              {viewMode === 'kanban' ? (
+                <TaskKanbanView
+                  tasks={filteredTasks}
+                  subjectMap={subjectMap}
+                  onStatusChange={handleStatusChange}
+                  onEdit={handleEditTask}
+                  onDelete={handleDeleteTask}
+                  onOpenNewTaskWithStatus={handleOpenNewTask}
+                />
+              ) : (
+                <TaskLedgerView
+                  tasks={filteredTasks}
+                  subjectMap={subjectMap}
+                  hasActiveFilters={hasActiveFilters}
+                  onCycleStatus={handleCycleStatus}
+                  onStatusChange={handleStatusChange}
+                  onEdit={handleEditTask}
+                  onDelete={handleDeleteTask}
+                  onOpenNewTask={() => handleOpenNewTask('todo')}
+                  onResetFilters={() => setFilters(DEFAULT_FILTERS)}
+                />
+              )}
+            </div>
+          </div>
         </main>
       </div>
 
@@ -375,7 +408,7 @@ export default function App() {
             <button
               type="button"
               onClick={toast.onUndo}
-              className="mono-label shrink-0 border border-[var(--line)] px-2.5 py-1 text-[var(--ink)] hover:bg-[var(--cta-bg)] hover:text-[var(--cta-ink)]"
+              className="mono-label inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center border border-[var(--line)] px-3 py-2 text-[var(--ink)] hover:bg-[var(--cta-bg)] hover:text-[var(--cta-ink)]"
             >
               Urungkan
             </button>

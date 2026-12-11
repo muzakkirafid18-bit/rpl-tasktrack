@@ -4,6 +4,9 @@ import {
   filterAndSortTasks,
   calculateStats,
   validateImportPayload,
+  cycleTaskStatusValue,
+  applyUrgencyPreset,
+  groupTasksForLedger,
 } from './taskUtils'
 
 const FIXED_NOW = new Date(2026, 11, 11, 9, 0, 0) // 11 Dec 2026
@@ -141,5 +144,72 @@ describe('validateImportPayload', () => {
     expect(result.tasks[0].title).toBe('Tugas CRUD')
     expect(result.tasks[0].priority).toBe('medium')
     expect(result.subjects).toHaveLength(1)
+  })
+})
+
+describe('cycleTaskStatusValue', () => {
+  it('cycles todo -> in_progress -> done -> todo and defaults unknown to todo', () => {
+    expect(cycleTaskStatusValue('todo')).toBe('in_progress')
+    expect(cycleTaskStatusValue('in_progress')).toBe('done')
+    expect(cycleTaskStatusValue('done')).toBe('todo')
+    expect(cycleTaskStatusValue('unknown')).toBe('todo')
+    expect(cycleTaskStatusValue(undefined)).toBe('todo')
+    expect(cycleTaskStatusValue(null)).toBe('todo')
+  })
+})
+
+describe('applyUrgencyPreset', () => {
+  const sampleTasks = [
+    { id: 'overdue-todo', status: 'todo', priority: 'medium', deadline: '2026-12-09' },
+    { id: 'today-in-prog', status: 'in_progress', priority: 'low', deadline: '2026-12-11' },
+    { id: 'soon-todo', status: 'todo', priority: 'high', deadline: '2026-12-13' },
+    { id: 'upcoming-high', status: 'todo', priority: 'high', deadline: '2026-12-20' },
+    { id: 'done-overdue-high', status: 'done', priority: 'high', deadline: '2026-12-05' },
+  ]
+
+  it('returns all tasks when preset is all or unrecognized', () => {
+    expect(applyUrgencyPreset(sampleTasks, 'all', FIXED_NOW)).toEqual(sampleTasks)
+    expect(applyUrgencyPreset(sampleTasks, undefined, FIXED_NOW)).toEqual(sampleTasks)
+  })
+
+  it('filters only non-done urgent tasks when preset is urgent', () => {
+    const res = applyUrgencyPreset(sampleTasks, 'urgent', FIXED_NOW)
+    expect(res.map((t) => t.id)).toEqual(['overdue-todo', 'today-in-prog', 'soon-todo'])
+  })
+
+  it('filters high priority tasks when preset is high', () => {
+    const res = applyUrgencyPreset(sampleTasks, 'high', FIXED_NOW)
+    expect(res.map((t) => t.id)).toEqual(['soon-todo', 'upcoming-high', 'done-overdue-high'])
+  })
+})
+
+describe('groupTasksForLedger', () => {
+  it('groups tasks into urgent, in_progress, upcoming, and done with exact order and titles', () => {
+    const tasks = [
+      { id: 't1', status: 'todo', deadline: '2026-12-10' }, // overdue -> urgent
+      { id: 't2', status: 'in_progress', deadline: '2026-12-11' }, // today + in_progress -> urgent takes precedence
+      { id: 't3', status: 'in_progress', deadline: '2026-12-20' }, // non-urgent in_progress -> in_progress
+      { id: 't4', status: 'todo', deadline: '2026-12-25' }, // upcoming
+      { id: 't5', status: 'todo', deadline: '' }, // no deadline -> upcoming
+      { id: 't6', status: 'done', deadline: '2026-12-01' }, // overdue but done -> done
+    ]
+
+    const groups = groupTasksForLedger(tasks, FIXED_NOW)
+    expect(groups.map((g) => ({ key: g.key, title: g.title }))).toEqual([
+      { key: 'urgent', title: 'HARI INI & MEPET' },
+      { key: 'in_progress', title: 'SEDANG DIKERJAKAN' },
+      { key: 'upcoming', title: 'MENDATANG' },
+      { key: 'done', title: 'TUNTAS' },
+    ])
+    expect(groups[0].tasks.map((t) => t.id)).toEqual(['t1', 't2'])
+    expect(groups[1].tasks.map((t) => t.id)).toEqual(['t3'])
+    expect(groups[2].tasks.map((t) => t.id)).toEqual(['t4', 't5'])
+    expect(groups[3].tasks.map((t) => t.id)).toEqual(['t6'])
+  })
+
+  it('returns 4 empty groups when given an empty list', () => {
+    const groups = groupTasksForLedger([], FIXED_NOW)
+    expect(groups).toHaveLength(4)
+    expect(groups.every((g) => Array.isArray(g.tasks) && g.tasks.length === 0)).toBe(true)
   })
 })
