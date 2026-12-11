@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Plus, Search, X, ListTodo, Columns3, SlidersHorizontal } from 'lucide-react'
+import { IconClose, IconPlus, IconSearch } from './Icons'
 
 const SORT_OPTIONS = [
   { value: 'deadline', label: 'Deadline' },
@@ -7,8 +7,14 @@ const SORT_OPTIONS = [
   { value: 'newest', label: 'Terbaru' },
 ]
 
+const FOCUS_LABELS = {
+  urgent: 'Mepet & terlambat',
+  high: 'Prioritas tinggi',
+}
+
 export default function QuickAddBar({
   subjects = [],
+  subjectMap = {},
   defaultSubjectId,
   filters = {
     query: '',
@@ -19,8 +25,7 @@ export default function QuickAddBar({
     sortBy: 'deadline',
   },
   onChangeFilters,
-  viewMode = 'list',
-  onChangeView,
+  onResetFilters,
   onQuickAdd,
   onOpenNewTaskModal,
   totalFiltered = 0,
@@ -43,85 +48,63 @@ export default function QuickAddBar({
     setQuickTitle('')
   }
 
+  const activeChips = []
+  if (filters.urgencyPreset && filters.urgencyPreset !== 'all') {
+    activeChips.push({
+      key: 'urgency',
+      label: FOCUS_LABELS[filters.urgencyPreset] || filters.urgencyPreset,
+      onRemove: () => onChangeFilters?.({ urgencyPreset: 'all' }),
+    })
+  }
+  if (filters.subjectId && filters.subjectId !== 'all') {
+    activeChips.push({
+      key: 'subject',
+      label: subjectMap[filters.subjectId]?.name || filters.subjectId,
+      onRemove: () => onChangeFilters?.({ subjectId: 'all' }),
+    })
+  }
+  if (filters.query && filters.query.trim() !== '') {
+    activeChips.push({
+      key: 'query',
+      label: `"${filters.query.trim()}"`,
+      onRemove: () => onChangeFilters?.({ query: '' }),
+    })
+  }
+
   return (
-    <section
-      aria-label="Tambah cepat dan kontrol tampilan tugas"
-      className="frost-panel divide-y divide-[var(--hair)] border border-[var(--hair)]"
-    >
-      {/* Row 1: 1-Line Quick-Add Form + Detail Modal Trigger */}
-      <form
-        data-testid="quick-add-form"
-        onSubmit={handleQuickSubmit}
-        className="flex flex-wrap items-center gap-2 p-3 sm:p-4"
-      >
-        <div className="flex min-w-[200px] flex-1 items-stretch border border-[var(--hair)] bg-[var(--surface-deep)] focus-within:border-[var(--ink)]">
-          <input
-            type="text"
-            data-testid="quick-add-input"
-            value={quickTitle}
-            onChange={(e) => setQuickTitle(e.target.value)}
-            placeholder="Tambah cepat tugas (ketik judul + Enter)..."
-            aria-label="Tambah cepat tugas"
-            className="min-h-[44px] min-w-0 flex-1 bg-transparent px-3.5 text-base text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none sm:text-sm"
-          />
-          <button
-            type="submit"
-            data-testid="quick-add-submit"
-            aria-label="Tambah tugas cepat"
-            title="Tambah cepat"
-            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center border-l border-[var(--hair)] bg-[var(--cta-bg)] px-3 text-[var(--cta-ink)] transition-colors hover:bg-[var(--cta-hover)] active:scale-[0.98]"
-          >
-            <Plus className="h-4 w-4" strokeWidth={2.3} />
-          </button>
-        </div>
-
-        <button
-          type="button"
-          data-testid="open-task-modal-btn"
-          onClick={onOpenNewTaskModal}
-          className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 border border-[var(--line)] bg-[var(--surface-deep)] px-3.5 text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--ink)] hover:bg-[rgba(244,241,234,0.08)] sm:text-sm"
-        >
-          <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--soft)]" />
-          <span>+ Detail</span>
-        </button>
-      </form>
-
-      {/* Row 2: Search, Sort Pills & View Mode Toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 p-3 sm:px-4 sm:py-3">
-        <div className="relative min-w-[180px] flex-1">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--muted)]"
-            aria-hidden="true"
-          />
+    <section aria-label="Pencarian, pengurutan, dan tambah cepat tugas" className="space-y-4">
+      {/* Row 1: Spacious Search + Calm Sort Controls + Count */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative min-w-0 flex-1 sm:max-w-md">
+          <IconSearch className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
           <input
             type="search"
             data-testid="task-search-input"
             value={filters.query || ''}
             onChange={(e) => onChangeFilters?.({ query: e.target.value })}
-            placeholder="Cari judul atau catatan..."
+            placeholder="Cari judul tugas atau catatan..."
             aria-label="Cari tugas"
-            className="min-h-[44px] w-full border border-[var(--hair)] bg-[var(--surface-deep)] py-2 pr-11 pl-9 text-base text-[var(--ink)] placeholder:text-[var(--muted)] transition-colors focus:border-[var(--ink)] focus:outline-none sm:text-sm"
+            className="min-h-[42px] w-full rounded-[4px] border border-[var(--hair)] bg-[rgba(10,13,17,0.44)] py-2 pr-10 pl-9.5 text-base text-[var(--ink)] placeholder:text-[var(--muted)] transition-colors focus:border-[var(--line)] focus:bg-[rgba(10,13,17,0.68)] focus:outline-none sm:text-sm"
           />
           {filters.query && (
             <button
               type="button"
               onClick={() => onChangeFilters?.({ query: '' })}
               aria-label="Hapus pencarian"
-              className="absolute top-1/2 right-0 flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center text-[var(--soft)] hover:text-[var(--ink)]"
+              className="absolute top-1/2 right-0 flex min-h-[42px] min-w-[42px] -translate-y-1/2 items-center justify-center text-[var(--muted)] hover:text-[var(--ink)]"
             >
-              <X className="h-4 w-4" />
+              <IconClose className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Sort Pills */}
+        <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
           <div
             role="group"
             aria-label="Urutkan tugas"
-            className="flex flex-wrap items-center border border-[var(--hair)] bg-[var(--surface-deep)]"
+            className="inline-flex items-center gap-0.5 rounded-[4px] border border-[var(--hair)] bg-[rgba(10,13,17,0.36)] p-0.5"
           >
-            {SORT_OPTIONS.map((opt, idx) => {
+            {SORT_OPTIONS.map((opt) => {
               const active = (filters.sortBy || 'deadline') === opt.value
               return (
                 <button
@@ -129,11 +112,9 @@ export default function QuickAddBar({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onChangeFilters?.({ sortBy: opt.value })}
-                  className={`min-h-[44px] px-2.5 font-mono text-[11px] tracking-[0.06em] uppercase transition-colors ${
-                    idx > 0 ? 'border-l border-[var(--hair)]' : ''
-                  } ${
+                  className={`min-h-[36px] rounded-[3px] px-3 text-xs font-medium transition-colors ${
                     active
-                      ? 'bg-[rgba(244,241,234,0.14)] text-[var(--ink)]'
+                      ? 'bg-[rgba(244,241,234,0.13)] text-[var(--ink)]'
                       : 'text-[var(--muted)] hover:text-[var(--ink)]'
                   }`}
                 >
@@ -143,47 +124,83 @@ export default function QuickAddBar({
             })}
           </div>
 
-          {/* View Mode Segmented Toggle */}
-          <div
-            role="group"
-            aria-label="Mode tampilan"
-            className="inline-flex border border-[var(--hair)] bg-[var(--surface-deep)]"
-          >
-            <button
-              type="button"
-              data-testid="view-toggle-list"
-              aria-pressed={viewMode === 'list'}
-              onClick={() => onChangeView?.('list')}
-              className={`inline-flex min-h-[44px] items-center gap-1.5 px-3 text-xs font-medium transition-colors ${
-                viewMode === 'list'
-                  ? 'bg-[var(--cta-bg)] text-[var(--cta-ink)]'
-                  : 'text-[var(--soft)] hover:text-[var(--ink)]'
-              }`}
-            >
-              <ListTodo className="h-4 w-4" />
-              <span>Daftar</span>
-            </button>
-            <button
-              type="button"
-              data-testid="view-toggle-kanban"
-              aria-pressed={viewMode === 'kanban'}
-              onClick={() => onChangeView?.('kanban')}
-              className={`inline-flex min-h-[44px] items-center gap-1.5 border-l border-[var(--hair)] px-3 text-xs font-medium transition-colors ${
-                viewMode === 'kanban'
-                  ? 'bg-[var(--cta-bg)] text-[var(--cta-ink)]'
-                  : 'text-[var(--soft)] hover:text-[var(--ink)]'
-              }`}
-            >
-              <Columns3 className="h-4 w-4" />
-              <span>Kanban</span>
-            </button>
-          </div>
-
-          <span className="mono-label hidden text-[var(--muted)] sm:inline">
-            {totalFiltered} entri
+          <span className="font-mono text-xs text-[var(--muted)] tabular-nums">
+            {totalFiltered} tugas
           </span>
         </div>
       </div>
+
+      {/* Row 2: Clean Inline Quick-Add Strip */}
+      <form
+        data-testid="quick-add-form"
+        onSubmit={handleQuickSubmit}
+        className="flex items-center gap-2 border-y border-[var(--hair)] py-1.5 transition-colors focus-within:border-[var(--line)]"
+      >
+        <IconPlus className="ml-1 h-4 w-4 shrink-0 text-[var(--muted)]" />
+
+        <input
+          type="text"
+          data-testid="quick-add-input"
+          value={quickTitle}
+          onChange={(e) => setQuickTitle(e.target.value)}
+          placeholder="Tambah cepat tugas (ketik judul lalu tekan Enter)..."
+          aria-label="Tambah cepat tugas"
+          className="min-h-[42px] min-w-0 flex-1 bg-transparent px-1.5 text-base text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none sm:text-sm"
+        />
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="submit"
+            data-testid="quick-add-submit"
+            disabled={!quickTitle.trim()}
+            className={`min-h-[36px] items-center justify-center rounded-[3px] bg-[var(--cta-bg)] px-3.5 text-xs font-semibold text-[var(--cta-ink)] transition-opacity hover:bg-[var(--cta-hover)] disabled:pointer-events-none disabled:opacity-30 ${
+              quickTitle.trim() ? 'inline-flex' : 'hidden sm:inline-flex'
+            }`}
+          >
+            Tambah
+          </button>
+
+          <button
+            type="button"
+            data-testid="open-task-modal-btn"
+            onClick={onOpenNewTaskModal}
+            className="hidden min-h-[36px] items-center rounded-[3px] px-2.5 text-xs font-medium text-[var(--soft)] transition-colors hover:bg-[rgba(244,241,234,0.06)] hover:text-[var(--ink)] sm:inline-flex"
+          >
+            Opsi lengkap
+          </button>
+        </div>
+      </form>
+
+      {/* Row 3: Active Filter Context Chips (only shown when filtered) */}
+      {activeChips.length > 0 && (
+        <div
+          data-testid="active-filter-chips"
+          className="flex flex-wrap items-center gap-2 text-xs"
+        >
+          <span className="text-[var(--muted)]">Filter aktif:</span>
+          {activeChips.map((chip) => (
+            <button
+              key={chip.key}
+              type="button"
+              onClick={chip.onRemove}
+              aria-label={`Hapus filter ${chip.label}`}
+              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-[4px] border border-[var(--hair)] bg-[rgba(244,241,234,0.07)] px-2.5 text-[var(--ink)] transition-colors hover:border-[var(--line)]"
+            >
+              <span>{chip.label}</span>
+              <IconClose className="h-3 w-3 text-[var(--muted)]" />
+            </button>
+          ))}
+          {onResetFilters && (
+            <button
+              type="button"
+              onClick={onResetFilters}
+              className="min-h-[32px] px-2 text-[var(--muted)] underline decoration-[var(--hair)] underline-offset-4 transition-colors hover:text-[var(--ink)]"
+            >
+              Reset semua
+            </button>
+          )}
+        </div>
+      )}
     </section>
   )
 }

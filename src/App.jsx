@@ -28,6 +28,14 @@ const DEFAULT_FILTERS = {
   sortBy: 'deadline',
 }
 
+function formatTodayIndo() {
+  return new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+  }).format(new Date())
+}
+
 export default function App() {
   const {
     tasks,
@@ -58,6 +66,8 @@ export default function App() {
   const [workspaceVisible, setWorkspaceVisible] = useState(false)
   const workspaceSentinelRef = useRef(null)
   const workspaceMainRef = useRef(null)
+
+  const todayLabel = useMemo(() => formatTodayIndo(), [])
 
   useEffect(() => {
     const sentinel = workspaceSentinelRef.current
@@ -114,6 +124,11 @@ export default function App() {
 
   const stats = useMemo(() => calculateStats(tasks), [tasks])
 
+  const highPriorityCount = useMemo(
+    () => tasks.filter((t) => t.priority === 'high').length,
+    [tasks]
+  )
+
   const filteredTasks = useMemo(
     () => applyUrgencyPreset(filterAndSortTasks(tasks, filters), filters.urgencyPreset),
     [tasks, filters]
@@ -125,6 +140,32 @@ export default function App() {
     filters.priority !== 'all' ||
     filters.status !== 'all' ||
     filters.urgencyPreset !== 'all'
+
+  // Smart focus switching: if clicking a focus badge (e.g. Mepet = 2) while another
+  // subject filter would silently produce 0 matches, clear the conflicting subject filter
+  // so the user always sees the tasks promised by the badge count.
+  const handleSelectFocus = (nextPreset) => {
+    setFilters((prev) => {
+      if (nextPreset === 'all') {
+        return { ...prev, urgencyPreset: 'all' }
+      }
+      const nextFilters = { ...prev, urgencyPreset: nextPreset }
+      const combinedMatches = applyUrgencyPreset(
+        filterAndSortTasks(tasks, nextFilters),
+        nextPreset
+      )
+      if (combinedMatches.length === 0 && prev.subjectId !== 'all') {
+        const globalMatches = applyUrgencyPreset(
+          filterAndSortTasks(tasks, { ...nextFilters, subjectId: 'all' }),
+          nextPreset
+        )
+        if (globalMatches.length > 0) {
+          return { ...nextFilters, subjectId: 'all' }
+        }
+      }
+      return nextFilters
+    })
+  }
 
   const scrollToWorkspace = (nextView) => {
     if (nextView === 'list' || nextView === 'kanban') {
@@ -209,6 +250,9 @@ export default function App() {
   const handleDeleteSubject = (id) => {
     const target = subjectMap[id]
     if (deleteSubject(id)) {
+      if (filters.subjectId === id) {
+        setFilters((prev) => ({ ...prev, subjectId: 'all' }))
+      }
       showToast(`Mapel "${target?.name || ''}" dihapus.`)
     }
   }
@@ -269,9 +313,9 @@ export default function App() {
 
         <Navbar
           isStuck={navStuck}
+          viewMode={viewMode}
+          onChangeView={setViewMode}
           onOpenNewTask={() => handleOpenNewTask('todo')}
-          onOpenSubjects={() => setSubjectsModalOpen(true)}
-          onOpenBackup={() => setBackupModalOpen(true)}
         />
 
         <KineticBand stats={stats} subjects={subjects} />
@@ -282,75 +326,78 @@ export default function App() {
             workspaceVisible ? 'is-visible' : ''
           }`}
         >
-          <div className="cold-text-shadow flex flex-col gap-2 border-b border-[var(--hair)] pb-5 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="mono-label text-[var(--soft)]">01 · Jurnal Tugas Lapangan</p>
-              <h2 className="mt-1.5 text-2xl font-medium tracking-[-0.03em] text-[var(--ink)] sm:text-3xl">
-                {['Agenda', '&', 'Progres', 'Belajar'].map((word, idx) => (
-                  <span key={word} className="kinetic-word-clip mr-[0.26em] last:mr-0">
-                    <span
-                      className="kinetic-word"
-                      style={{ transitionDelay: `${idx * 75}ms` }}
-                    >
-                      {word}
-                    </span>
+          {/* Clean Workspace Header (no redundant eyebrow badge) */}
+          <div className="cold-text-shadow flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between">
+            <h2 className="text-2xl font-medium tracking-[-0.03em] text-[var(--ink)] sm:text-3xl">
+              {['Agenda', '&', 'Progres', 'Belajar'].map((word, idx) => (
+                <span key={word} className="kinetic-word-clip mr-[0.26em] last:mr-0">
+                  <span
+                    className="kinetic-word"
+                    style={{ transitionDelay: `${idx * 75}ms` }}
+                  >
+                    {word}
                   </span>
-                ))}
-              </h2>
-            </div>
+                </span>
+              ))}
+            </h2>
             <p className="text-sm text-[var(--soft)]">
-              Semua perubahan tersimpan otomatis di browser ini.
+              {todayLabel} · Tersimpan otomatis di browser ini
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[296px_minmax(0,1fr)] lg:gap-8">
-            <JournalRail
-              stats={stats}
-              subjects={subjects}
-              taskCountBySubject={taskCountBySubject}
-              filters={filters}
-              onChangeFilters={(partial) => setFilters((prev) => ({ ...prev, ...partial }))}
-              onResetFilters={() => setFilters(DEFAULT_FILTERS)}
-              onClearCompleted={handleClearCompleted}
-              onOpenSubjects={() => setSubjectsModalOpen(true)}
-              onOpenBackup={() => setBackupModalOpen(true)}
-            />
-
-            <div className="min-w-0 space-y-5">
-              <QuickAddBar
+          {/* Single Unified Architectural Surface (zero box-inside-box clutter) */}
+          <div className="workspace-sheet rounded-[6px] p-4 sm:p-6 lg:p-7">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[232px_minmax(0,1fr)] lg:gap-8">
+              <JournalRail
+                stats={stats}
+                highPriorityCount={highPriorityCount}
                 subjects={subjects}
-                defaultSubjectId={subjects[0]?.id || 'umum'}
+                taskCountBySubject={taskCountBySubject}
                 filters={filters}
+                onSelectFocus={handleSelectFocus}
                 onChangeFilters={(partial) => setFilters((prev) => ({ ...prev, ...partial }))}
-                viewMode={viewMode}
-                onChangeView={setViewMode}
-                onQuickAdd={handleQuickAdd}
-                onOpenNewTaskModal={() => handleOpenNewTask('todo')}
-                totalFiltered={filteredTasks.length}
+                onResetFilters={() => setFilters(DEFAULT_FILTERS)}
+                onClearCompleted={handleClearCompleted}
+                onOpenSubjects={() => setSubjectsModalOpen(true)}
+                onOpenBackup={() => setBackupModalOpen(true)}
               />
 
-              {viewMode === 'kanban' ? (
-                <TaskKanbanView
-                  tasks={filteredTasks}
+              <div className="min-w-0 space-y-6">
+                <QuickAddBar
+                  subjects={subjects}
                   subjectMap={subjectMap}
-                  onStatusChange={handleStatusChange}
-                  onEdit={handleEditTask}
-                  onDelete={handleDeleteTask}
-                  onOpenNewTaskWithStatus={handleOpenNewTask}
-                />
-              ) : (
-                <TaskLedgerView
-                  tasks={filteredTasks}
-                  subjectMap={subjectMap}
-                  hasActiveFilters={hasActiveFilters}
-                  onCycleStatus={handleCycleStatus}
-                  onStatusChange={handleStatusChange}
-                  onEdit={handleEditTask}
-                  onDelete={handleDeleteTask}
-                  onOpenNewTask={() => handleOpenNewTask('todo')}
+                  defaultSubjectId={subjects[0]?.id || 'umum'}
+                  filters={filters}
+                  onChangeFilters={(partial) => setFilters((prev) => ({ ...prev, ...partial }))}
                   onResetFilters={() => setFilters(DEFAULT_FILTERS)}
+                  onQuickAdd={handleQuickAdd}
+                  onOpenNewTaskModal={() => handleOpenNewTask('todo')}
+                  totalFiltered={filteredTasks.length}
                 />
-              )}
+
+                {viewMode === 'kanban' ? (
+                  <TaskKanbanView
+                    tasks={filteredTasks}
+                    subjectMap={subjectMap}
+                    onStatusChange={handleStatusChange}
+                    onEdit={handleEditTask}
+                    onDelete={handleDeleteTask}
+                    onOpenNewTaskWithStatus={handleOpenNewTask}
+                  />
+                ) : (
+                  <TaskLedgerView
+                    tasks={filteredTasks}
+                    subjectMap={subjectMap}
+                    hasActiveFilters={hasActiveFilters}
+                    onCycleStatus={handleCycleStatus}
+                    onStatusChange={handleStatusChange}
+                    onEdit={handleEditTask}
+                    onDelete={handleDeleteTask}
+                    onOpenNewTask={() => handleOpenNewTask('todo')}
+                    onResetFilters={() => setFilters(DEFAULT_FILTERS)}
+                  />
+                )}
+              </div>
             </div>
           </div>
         </main>
@@ -397,7 +444,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className={`fixed right-4 bottom-20 left-4 z-50 mx-auto flex max-w-md items-center justify-between gap-3 border px-4 py-3 text-sm font-medium shadow-xl backdrop-blur-md md:right-6 md:bottom-6 md:left-auto ${
+          className={`fixed right-4 bottom-20 left-4 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-[4px] border px-4 py-3 text-sm font-medium shadow-xl backdrop-blur-md md:right-6 md:bottom-6 md:left-auto ${
             toast.tone === 'error'
               ? 'border-[#F28B82]/50 bg-[#3B1816]/95 text-[#F7B2AC]'
               : 'border-[var(--line)] bg-[rgba(14,17,21,0.95)] text-[var(--ink)]'
@@ -408,7 +455,7 @@ export default function App() {
             <button
               type="button"
               onClick={toast.onUndo}
-              className="mono-label inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center border border-[var(--line)] px-3 py-2 text-[var(--ink)] hover:bg-[var(--cta-bg)] hover:text-[var(--cta-ink)]"
+              className="inline-flex min-h-[36px] shrink-0 items-center justify-center rounded-[3px] border border-[var(--line)] px-3 text-xs font-medium text-[var(--ink)] hover:bg-[var(--cta-bg)] hover:text-[var(--cta-ink)]"
             >
               Urungkan
             </button>

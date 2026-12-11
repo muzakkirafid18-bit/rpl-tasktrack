@@ -1,13 +1,12 @@
 import React from 'react'
-import { ClipboardList, Plus } from 'lucide-react'
 import { groupTasksForLedger, cycleTaskStatusValue } from '../utils/taskUtils'
 import TaskLedgerRow from './TaskLedgerRow'
 
-const GROUP_ACCENT = {
-  urgent: 'text-[#F7B2AC]',
-  in_progress: 'text-[#F5CBA0]',
-  upcoming: 'text-[var(--soft)]',
-  done: 'text-[#9CE5C6]',
+const GROUP_META = {
+  urgent: { label: 'Hari ini & mepet', accent: 'text-[#F7B2AC]' },
+  in_progress: { label: 'Sedang dikerjakan', accent: 'text-[#F5CBA0]' },
+  upcoming: { label: 'Mendatang', accent: 'text-[var(--soft)]' },
+  done: { label: 'Selesai', accent: 'text-[#9CE5C6]' },
 }
 
 export default function TaskLedgerView({
@@ -23,35 +22,31 @@ export default function TaskLedgerView({
 }) {
   if (tasks.length === 0) {
     return (
-      <div className="frost-panel flex flex-col items-center justify-center border-dashed px-6 py-14 text-center">
-        <div className="mb-4 flex h-12 w-12 items-center justify-center border border-[var(--hair)] bg-[var(--surface-deep)] text-[var(--soft)]">
-          <ClipboardList className="h-5 w-5" />
-        </div>
-        <h3 className="text-lg font-medium tracking-[-0.02em] text-[var(--ink)]">
-          {hasActiveFilters ? 'Tidak ada tugas yang cocok' : 'Belum ada catatan tugas'}
+      <div className="flex flex-col items-start justify-center border-t border-[var(--hair)] py-12 text-left sm:py-16">
+        <h3 className="text-base font-medium text-[var(--ink)]">
+          {hasActiveFilters ? 'Tidak ada tugas yang cocok dengan filter ini' : 'Belum ada catatan tugas'}
         </h3>
-        <p className="mt-2 max-w-sm text-sm leading-relaxed text-[var(--soft)]">
+        <p className="mt-1.5 max-w-md text-sm leading-relaxed text-[var(--muted)]">
           {hasActiveFilters
-            ? 'Ubah kata kunci pencarian atau reset filter untuk menampilkan semua tugas.'
-            : 'Ketik judul di kolom tambah cepat di atas atau buka modal detail untuk mencatat deadline.'}
+            ? 'Coba hapus salah satu filter aktif di atas atau tampilkan kembali semua tugas.'
+            : 'Ketik judul di kolom tambah cepat di atas atau buka opsi lengkap untuk menambahkan deadline dan catatan.'}
         </p>
-        <div className="mt-6">
+        <div className="mt-5">
           {hasActiveFilters ? (
             <button
               type="button"
               onClick={onResetFilters}
-              className="inline-flex min-h-[44px] items-center justify-center border border-[var(--line)] bg-[var(--surface-deep)] px-5 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
+              className="inline-flex min-h-[42px] items-center justify-center rounded-[4px] border border-[var(--line)] px-4 text-sm font-medium text-[var(--ink)] transition-colors hover:bg-[rgba(244,241,234,0.08)]"
             >
-              Reset Semua Filter
+              Tampilkan semua tugas
             </button>
           ) : (
             <button
               type="button"
               onClick={onOpenNewTask}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 bg-[var(--cta-bg)] px-5 text-sm font-semibold text-[var(--cta-ink)] transition-colors hover:bg-[var(--cta-hover)]"
+              className="inline-flex min-h-[42px] items-center justify-center rounded-[4px] bg-[var(--cta-bg)] px-4 text-sm font-semibold text-[var(--cta-ink)] transition-colors hover:bg-[var(--cta-hover)]"
             >
-              <Plus className="h-4 w-4" strokeWidth={2.25} />
-              <span>Tambah Tugas Pertama</span>
+              Tambah tugas pertama
             </button>
           )}
         </div>
@@ -70,36 +65,35 @@ export default function TaskLedgerView({
   }
 
   return (
-    <section aria-label="Jurnal daftar tugas" className="space-y-5">
-      {groups.map((group) => (
-        <div
-          key={group.key}
-          data-testid={`ledger-group-${group.key}`}
-          className="frost-panel border border-[var(--hair)]"
-        >
-          <header className="flex items-center justify-between gap-3 border-b border-[var(--hair)] bg-[rgba(10,13,17,0.36)] px-3.5 py-2.5 sm:px-4">
-            <h3 className={`mono-label ${GROUP_ACCENT[group.key] || 'text-[var(--soft)]'}`}>
-              {group.title}
-            </h3>
-            <span className="mono-label border border-[var(--hair)] px-2 py-0.5 text-[var(--soft)] tabular-nums">
-              {group.tasks.length}
-            </span>
-          </header>
+    <section aria-label="Daftar tugas" className="space-y-7">
+      {groups.map((group) => {
+        const meta = GROUP_META[group.key] || { label: group.title, accent: 'text-[var(--soft)]' }
+        return (
+          <div key={group.key} data-testid={`ledger-group-${group.key}`}>
+            <header className="flex items-center justify-between gap-3 border-b border-[var(--hair)] pb-2">
+              <h3 className={`text-xs font-semibold tracking-[0.02em] ${meta.accent}`}>
+                {meta.label}
+              </h3>
+              <span className="font-mono text-xs text-[var(--muted)] tabular-nums">
+                {group.tasks.length}
+              </span>
+            </header>
 
-          <div>
-            {group.tasks.map((task) => (
-              <TaskLedgerRow
-                key={task.id}
-                task={task}
-                subject={subjectMap[task.subjectId]}
-                onCycleStatus={() => handleCycle(task)}
-                onEdit={onEdit}
-                onDelete={onDelete}
-              />
-            ))}
+            <div className="divide-y divide-[var(--hair)]">
+              {group.tasks.map((task) => (
+                <TaskLedgerRow
+                  key={task.id}
+                  task={task}
+                  subject={subjectMap[task.subjectId]}
+                  onCycleStatus={() => handleCycle(task)}
+                  onEdit={onEdit}
+                  onDelete={onDelete}
+                />
+              ))}
+            </div>
           </div>
-        </div>
-      ))}
+        )
+      })}
     </section>
   )
 }

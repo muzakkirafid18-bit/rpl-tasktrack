@@ -147,6 +147,23 @@
   );
 }
 
+/* Signature Coldwater unified workspace sheet (single frosted layer, zero nested glass boxes) */
+.workspace-sheet {
+  background: rgba(14, 17, 21, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(244, 241, 234, 0.12);
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Signature Coldwater frosted glass surface (matches .menu) */
 .frost-panel {
   background: rgba(14, 17, 21, 0.58);

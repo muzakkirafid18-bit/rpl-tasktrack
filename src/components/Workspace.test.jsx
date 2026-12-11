@@ -2,6 +2,7 @@ import React from 'react'
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { DEFAULT_SUBJECTS } from '../data/defaultData'
+import Navbar from './Navbar'
 import JournalRail from './JournalRail'
 import QuickAddBar from './QuickAddBar'
 import TaskLedgerView from './TaskLedgerView'
@@ -63,6 +64,20 @@ const SAMPLE_TASKS = [
 
 const noop = () => {}
 
+describe('Navbar (SSR)', () => {
+  it('renders brand mark, view switcher (Daftar/Kanban), and primary CTA without duplicate utility buttons', () => {
+    const html = renderToStaticMarkup(
+      <Navbar viewMode="list" onChangeView={noop} onOpenNewTask={noop} />
+    )
+
+    expect(html).toContain('data-testid="view-toggle-list"')
+    expect(html).toContain('Daftar')
+    expect(html).toContain('data-testid="view-toggle-kanban"')
+    expect(html).toContain('Kanban')
+    expect(html).toContain('Tugas Baru')
+  })
+})
+
 describe('JournalRail (SSR)', () => {
   const baseStats = {
     total: 4,
@@ -75,10 +90,11 @@ describe('JournalRail (SSR)', () => {
     completionPercent: 50,
   }
 
-  it('renders completion telemetry, progressbar, subject index, and focus toggles', () => {
+  it('renders compact progressbar, focus nav, subject index, and rail utilities', () => {
     const html = renderToStaticMarkup(
       <JournalRail
         stats={baseStats}
+        highPriorityCount={2}
         subjects={DEFAULT_SUBJECTS}
         taskCountBySubject={{ pemweb: 2, basdat: 1, pkk: 1 }}
         filters={{
@@ -89,6 +105,7 @@ describe('JournalRail (SSR)', () => {
           urgencyPreset: 'urgent',
           sortBy: 'deadline',
         }}
+        onSelectFocus={noop}
         onChangeFilters={noop}
         onResetFilters={noop}
         onClearCompleted={noop}
@@ -98,25 +115,25 @@ describe('JournalRail (SSR)', () => {
     )
 
     expect(html).toContain('data-testid="rail-completion-percent"')
-    expect(html).toContain('50')
+    expect(html).toContain('50%')
     expect(html).toContain('role="progressbar"')
     expect(html).toContain('aria-valuenow="50"')
     expect(html).toContain('data-testid="rail-status-breakdown"')
-    expect(html).toContain('1 belum mulai · 1 dikerjakan · 2 tuntas')
+    expect(html).toContain('1 todo · 1 proses · 2 selesai')
 
     expect(html).toContain('data-testid="subject-filter-all"')
-    expect(html).toContain('Semua Mapel')
+    expect(html).toContain('Semua mapel')
     expect(html).toContain('data-testid="subject-filter-pemweb"')
     expect(html).toContain('Pemrograman Web')
     expect(html).toContain('data-testid="subject-filter-basdat"')
 
     expect(html).toContain('data-testid="focus-filter-all"')
     expect(html).toContain('data-testid="focus-filter-urgent"')
-    expect(html).toContain('Mepet / Terlambat')
+    expect(html).toContain('Mepet &amp; terlambat')
     expect(html).toContain('data-testid="focus-filter-high"')
-    expect(html).toContain('Prioritas Tinggi')
+    expect(html).toContain('Prioritas tinggi')
 
-    expect(html).toContain('Reset filter')
+    expect(html).toContain('Reset filter aktif')
     expect(html).toContain('Bersihkan 2 selesai')
     expect(html).toContain('data-testid="rail-open-subjects"')
     expect(html).toContain('data-testid="rail-open-backup"')
@@ -127,6 +144,7 @@ describe('JournalRail (SSR)', () => {
     const html = renderToStaticMarkup(
       <JournalRail
         stats={{ ...baseStats, done: 0, completionPercent: 0, urgentCount: 0 }}
+        highPriorityCount={0}
         subjects={DEFAULT_SUBJECTS}
         taskCountBySubject={{}}
         filters={{
@@ -137,6 +155,7 @@ describe('JournalRail (SSR)', () => {
           urgencyPreset: 'all',
           sortBy: 'deadline',
         }}
+        onSelectFocus={noop}
         onChangeFilters={noop}
         onResetFilters={noop}
         onClearCompleted={noop}
@@ -151,25 +170,25 @@ describe('JournalRail (SSR)', () => {
 })
 
 describe('QuickAddBar (SSR)', () => {
-  it('renders 1-line quick-add form, search input, sort controls, and view toggles without select boxes', () => {
+  it('renders search input, sort controls, inline quick-add, and active filter chips', () => {
     const html = renderToStaticMarkup(
       <QuickAddBar
         subjects={DEFAULT_SUBJECTS}
+        subjectMap={SUBJECT_MAP}
         defaultSubjectId="pemweb"
         filters={{
-          query: '',
-          subjectId: 'all',
+          query: 'jwt',
+          subjectId: 'pemweb',
           priority: 'all',
           status: 'all',
-          urgencyPreset: 'all',
+          urgencyPreset: 'urgent',
           sortBy: 'deadline',
         }}
         onChangeFilters={noop}
-        viewMode="list"
-        onChangeView={noop}
+        onResetFilters={noop}
         onQuickAdd={noop}
         onOpenNewTaskModal={noop}
-        totalFiltered={4}
+        totalFiltered={1}
       />
     )
 
@@ -179,19 +198,18 @@ describe('QuickAddBar (SSR)', () => {
     expect(html).toContain('data-testid="open-task-modal-btn"')
     expect(html).toContain('data-testid="task-search-input"')
     expect(html).toContain('type="search"')
-    expect(html).toContain('data-testid="view-toggle-list"')
-    expect(html).toContain('Daftar')
-    expect(html).toContain('data-testid="view-toggle-kanban"')
-    expect(html).toContain('Kanban')
     expect(html).toContain('Deadline')
     expect(html).toContain('Prioritas')
     expect(html).toContain('Terbaru')
+    expect(html).toContain('data-testid="active-filter-chips"')
+    expect(html).toContain('Mepet &amp; terlambat')
+    expect(html).toContain('Pemrograman Web')
     expect(html).not.toContain('<select')
   })
 })
 
 describe('TaskLedgerView & TaskLedgerRow (SSR)', () => {
-  it('renders 4 focus groups and horizontal rows with checkboxes, notes toggles, and no select elements', () => {
+  it('renders 4 calm focus groups and horizontal rows with checkboxes and notes toggles', () => {
     const html = renderToStaticMarkup(
       <TaskLedgerView
         tasks={SAMPLE_TASKS}
@@ -207,13 +225,13 @@ describe('TaskLedgerView & TaskLedgerRow (SSR)', () => {
     )
 
     expect(html).toContain('data-testid="ledger-group-urgent"')
-    expect(html).toContain('HARI INI &amp; MEPET')
+    expect(html).toContain('Hari ini &amp; mepet')
     expect(html).toContain('data-testid="ledger-group-in_progress"')
-    expect(html).toContain('SEDANG DIKERJAKAN')
+    expect(html).toContain('Sedang dikerjakan')
     expect(html).toContain('data-testid="ledger-group-upcoming"')
-    expect(html).toContain('MENDATANG')
+    expect(html).toContain('Mendatang')
     expect(html).toContain('data-testid="ledger-group-done"')
-    expect(html).toContain('TUNTAS')
+    expect(html).toContain('Selesai')
 
     for (const t of SAMPLE_TASKS) {
       expect(html).toContain(`data-testid="task-row-${t.id}"`)
@@ -222,17 +240,14 @@ describe('TaskLedgerView & TaskLedgerRow (SSR)', () => {
       expect(html).toContain(`data-testid="delete-task-${t.id}"`)
     }
 
-    // Expandable notes button exists only for tasks with non-empty notes
     expect(html).toContain('data-testid="toggle-notes-task-urgent"')
     expect(html).not.toContain('data-testid="toggle-notes-task-progress"')
-
-    // Completed task uses strikethrough styling
     expect(html).toContain('line-through')
     expect(html).toContain('Pemrograman Web')
     expect(html).not.toContain('<select')
   })
 
-  it('omits empty ledger groups and renders empty state with reset when filtered to zero', () => {
+  it('omits empty ledger groups and renders clean empty state with reset when filtered to zero', () => {
     const onlyDoneHtml = renderToStaticMarkup(
       <TaskLedgerView
         tasks={[SAMPLE_TASKS[3]]}
@@ -267,12 +282,12 @@ describe('TaskLedgerView & TaskLedgerRow (SSR)', () => {
     )
 
     expect(emptyHtml).not.toContain('data-testid="ledger-group-')
-    expect(emptyHtml).toContain('Reset')
+    expect(emptyHtml).toContain('Tampilkan semua tugas')
   })
 })
 
 describe('TaskKanbanView (SSR)', () => {
-  it('renders 3 architectural swimlanes, mobile tabs, draggable cards, and mobile move controls', () => {
+  it('renders 3 columns, mobile tabs, draggable cards, and move controls', () => {
     const html = renderToStaticMarkup(
       <TaskKanbanView
         tasks={SAMPLE_TASKS}
@@ -287,11 +302,8 @@ describe('TaskKanbanView (SSR)', () => {
     expect(html).toContain('data-testid="kanban-col-todo"')
     expect(html).toContain('data-testid="kanban-col-in_progress"')
     expect(html).toContain('data-testid="kanban-col-done"')
-    expect(html).toContain('01')
     expect(html).toContain('Todo')
-    expect(html).toContain('02')
     expect(html).toContain('Proses')
-    expect(html).toContain('03')
     expect(html).toContain('Selesai')
 
     expect(html).toContain('role="tablist"')
