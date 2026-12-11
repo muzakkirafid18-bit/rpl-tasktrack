@@ -67,6 +67,51 @@ export function IconPriorityBars({ className = 'h-3.5 w-3.5' }) {
   )
 }
 
+export function IconSignalLow({ className = 'h-3.5 w-3.5' }) {
+  return (
+    <svg viewBox="0 0 14 14" className={className} {...baseProps}>
+      <path d="M3 11V8.5" />
+      <path d="M7 11V5.5M11 11V2.5" opacity="0.28" />
+    </svg>
+  )
+}
+
+export function IconSignalMed({ className = 'h-3.5 w-3.5' }) {
+  return (
+    <svg viewBox="0 0 14 14" className={className} {...baseProps}>
+      <path d="M3 11V8.5M7 11V5.5" />
+      <path d="M11 11V2.5" opacity="0.28" />
+    </svg>
+  )
+}
+
+export function IconCalendar({ className = 'h-4 w-4' }) {
+  return (
+    <svg viewBox="0 0 16 16" className={className} {...baseProps}>
+      <rect x="2.2" y="3.5" width="11.6" height="10" />
+      <path d="M5.2 2v2.5M10.8 2v2.5M2.2 6.8h11.6" />
+    </svg>
+  )
+}
+
+export function IconNote({ className = 'h-4 w-4' }) {
+  return (
+    <svg viewBox="0 0 16 16" className={className} {...baseProps}>
+      <path d="M3 3h10v7.2L10.2 13H3V3z" />
+      <path d="M5.5 6.2h5M5.5 8.8h3.5" />
+    </svg>
+  )
+}
+
+export function IconTag({ className = 'h-4 w-4' }) {
+  return (
+    <svg viewBox="0 0 16 16" className={className} {...baseProps}>
+      <path d="M2.5 2.5h5.2l5.8 5.8-5.2 5.2-5.8-5.8V2.5z" />
+      <circle cx="5.6" cy="5.6" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
 export function IconEdit({ className = 'h-4 w-4' }) {
   return (
     <svg viewBox="0 0 16 16" className={className} {...baseProps}>

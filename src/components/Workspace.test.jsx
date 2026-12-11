@@ -7,6 +7,7 @@ import JournalRail from './JournalRail'
 import QuickAddBar from './QuickAddBar'
 import TaskLedgerView from './TaskLedgerView'
 import TaskKanbanView from './TaskKanbanView'
+import TaskModal from './TaskModal'
 
 const SUBJECT_MAP = Object.fromEntries(DEFAULT_SUBJECTS.map((s) => [s.id, s]))
 
@@ -309,6 +310,32 @@ describe('TaskKanbanView (SSR)', () => {
     expect(html).toContain('role="tablist"')
     expect(html).toContain('role="tab"')
     expect(html).toContain('draggable="true"')
+    expect(html).not.toContain('<select')
+  })
+})
+
+describe('TaskModal (SSR)', () => {
+  it('renders color-coded subject radio chips, deadline presets, priority/status selectors, and no native subject select', () => {
+    const html = renderToStaticMarkup(
+      <TaskModal
+        isOpen={true}
+        editingTask={null}
+        defaultStatus="todo"
+        subjects={DEFAULT_SUBJECTS}
+        onClose={noop}
+        onSave={noop}
+      />
+    )
+
+    expect(html).toContain('Tambah Tugas Baru')
+    expect(html).toContain('role="radiogroup"')
+    expect(html).toContain('Pemrograman Web')
+    expect(html).toContain('Hari ini')
+    expect(html).toContain('Besok')
+    expect(html).toContain('3 hari')
+    expect(html).toContain('7 hari')
+    expect(html).toContain('Tinggi')
+    expect(html).toContain('Simpan Tugas')
     expect(html).not.toContain('<select')
   })
 })

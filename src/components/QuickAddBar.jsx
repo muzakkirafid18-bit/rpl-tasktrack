@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
-import { IconClose, IconPlus, IconSearch } from './Icons'
+import { SUBJECT_COLORS } from '../data/defaultData'
+import { IconCalendar, IconClose, IconPlus, IconSearch } from './Icons'
 
 const SORT_OPTIONS = [
   { value: 'deadline', label: 'Deadline' },
@@ -33,6 +34,11 @@ export default function QuickAddBar({
   const [quickTitle, setQuickTitle] = useState('')
 
   const resolvedDefaultSubjectId = defaultSubjectId || subjects[0]?.id || 'umum'
+  const activeQuickSubjectId =
+    filters.subjectId !== 'all' ? filters.subjectId : resolvedDefaultSubjectId
+  const activeQuickSubject =
+    subjectMap[activeQuickSubjectId] || subjects.find((s) => s.id === activeQuickSubjectId)
+  const activeQuickToken = SUBJECT_COLORS[activeQuickSubject?.color] || SUBJECT_COLORS.slate
 
   const handleQuickSubmit = (e) => {
     e.preventDefault()
@@ -134,9 +140,11 @@ export default function QuickAddBar({
       <form
         data-testid="quick-add-form"
         onSubmit={handleQuickSubmit}
-        className="flex items-center gap-2 border-y border-[var(--hair)] py-1.5 transition-colors focus-within:border-[var(--line)]"
+        className="group flex items-center gap-2.5 rounded-[6px] border border-[var(--hair)] bg-[rgba(10,13,17,0.42)] px-2.5 py-1.5 transition-colors focus-within:border-[#7DD3B0]/55 focus-within:bg-[rgba(10,13,17,0.68)]"
       >
-        <IconPlus className="ml-1 h-4 w-4 shrink-0 text-[var(--muted)]" />
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] bg-[#7DD3B0]/14 text-[#7DD3B0] transition-colors group-focus-within:bg-[#7DD3B0] group-focus-within:text-[#151A20]">
+          <IconPlus className="h-3.5 w-3.5" />
+        </span>
 
         <input
           type="text"
@@ -145,15 +153,25 @@ export default function QuickAddBar({
           onChange={(e) => setQuickTitle(e.target.value)}
           placeholder="Tambah cepat tugas (ketik judul lalu tekan Enter)..."
           aria-label="Tambah cepat tugas"
-          className="min-h-[42px] min-w-0 flex-1 bg-transparent px-1.5 text-base text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none sm:text-sm"
+          className="min-h-[38px] min-w-0 flex-1 bg-transparent px-1 text-base text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none sm:text-sm"
         />
+
+        {activeQuickSubject && (
+          <span
+            title={`Akan masuk ke mapel ${activeQuickSubject.name}`}
+            className="hidden items-center gap-1.5 rounded-[4px] border border-[var(--hair)] bg-[rgba(244,241,234,0.04)] px-2 py-1 text-[11px] text-[var(--soft)] md:inline-flex"
+          >
+            <span className={`h-1.5 w-1.5 rounded-full ${activeQuickToken.dot}`} aria-hidden="true" />
+            <span className="max-w-[120px] truncate">{activeQuickSubject.name}</span>
+          </span>
+        )}
 
         <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="submit"
             data-testid="quick-add-submit"
             disabled={!quickTitle.trim()}
-            className={`min-h-[36px] items-center justify-center rounded-[3px] bg-[var(--cta-bg)] px-3.5 text-xs font-semibold text-[var(--cta-ink)] transition-opacity hover:bg-[var(--cta-hover)] disabled:pointer-events-none disabled:opacity-30 ${
+            className={`min-h-[34px] items-center justify-center rounded-[4px] bg-[var(--cta-bg)] px-3 text-xs font-semibold text-[var(--cta-ink)] transition-opacity hover:bg-[var(--cta-hover)] disabled:pointer-events-none disabled:opacity-30 ${
               quickTitle.trim() ? 'inline-flex' : 'hidden sm:inline-flex'
             }`}
           >
@@ -164,9 +182,10 @@ export default function QuickAddBar({
             type="button"
             data-testid="open-task-modal-btn"
             onClick={onOpenNewTaskModal}
-            className="hidden min-h-[36px] items-center rounded-[3px] px-2.5 text-xs font-medium text-[var(--soft)] transition-colors hover:bg-[rgba(244,241,234,0.06)] hover:text-[var(--ink)] sm:inline-flex"
+            className="hidden min-h-[34px] items-center gap-1.5 rounded-[4px] border border-[var(--hair)] px-2.5 text-xs font-medium text-[var(--soft)] transition-colors hover:border-[var(--line)] hover:bg-[rgba(244,241,234,0.06)] hover:text-[var(--ink)] sm:inline-flex"
           >
-            Opsi lengkap
+            <IconCalendar className="h-3.5 w-3.5 text-[#F0B878]" />
+            <span>Opsi lengkap</span>
           </button>
         </div>
       </form>
