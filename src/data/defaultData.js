@@ -1,38 +1,45 @@
 export const SUBJECT_COLORS = {
   terracotta: {
     label: 'Lampu Kabin',
+    hex: '#F0B878',
     dot: 'bg-[#F0B878]',
-    badge: 'bg-[#F0B878]/10 text-[#F5CBA0] border-[#F0B878]/35',
+    badge: 'bg-[#F0B878]/12 text-[#F5CBA0] border-[#F0B878]/35',
   },
   emerald: {
     label: 'Aurora Hijau',
+    hex: '#7DD3B0',
     dot: 'bg-[#7DD3B0]',
-    badge: 'bg-[#7DD3B0]/10 text-[#9CE5C6] border-[#7DD3B0]/35',
+    badge: 'bg-[#7DD3B0]/12 text-[#9CE5C6] border-[#7DD3B0]/35',
   },
   sky: {
     label: 'Es Fjord',
+    hex: '#86C5F0',
     dot: 'bg-[#86C5F0]',
-    badge: 'bg-[#86C5F0]/10 text-[#AED7F5] border-[#86C5F0]/35',
+    badge: 'bg-[#86C5F0]/12 text-[#AED7F5] border-[#86C5F0]/35',
   },
   amber: {
     label: 'Kuning Hangat',
+    hex: '#E8C56E',
     dot: 'bg-[#E8C56E]',
-    badge: 'bg-[#E8C56E]/10 text-[#F2D99B] border-[#E8C56E]/35',
+    badge: 'bg-[#E8C56E]/12 text-[#F2D99B] border-[#E8C56E]/35',
   },
   rose: {
     label: 'Mawar Dingin',
+    hex: '#F28B82',
     dot: 'bg-[#F28B82]',
-    badge: 'bg-[#F28B82]/10 text-[#F7B2AC] border-[#F28B82]/35',
+    badge: 'bg-[#F28B82]/12 text-[#F7B2AC] border-[#F28B82]/35',
   },
   teal: {
     label: 'Toska Arktik',
+    hex: '#6ED3CF',
     dot: 'bg-[#6ED3CF]',
-    badge: 'bg-[#6ED3CF]/10 text-[#9FE4E1] border-[#6ED3CF]/35',
+    badge: 'bg-[#6ED3CF]/12 text-[#9FE4E1] border-[#6ED3CF]/35',
   },
   slate: {
     label: 'Kabut Netral',
-    dot: 'bg-[#F4F1EA]/65',
-    badge: 'bg-[#F4F1EA]/8 text-[#F4F1EA]/80 border-[#F4F1EA]/25',
+    hex: '#C8D2DC',
+    dot: 'bg-[#C8D2DC]',
+    badge: 'bg-[#F4F1EA]/10 text-[#E6E2D8] border-[#F4F1EA]/24',
   },
 }
 

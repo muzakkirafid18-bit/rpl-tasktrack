@@ -120,7 +120,9 @@ describe('JournalRail (SSR)', () => {
     expect(html).toContain('role="progressbar"')
     expect(html).toContain('aria-valuenow="50"')
     expect(html).toContain('data-testid="rail-status-breakdown"')
-    expect(html).toContain('1 todo · 1 proses · 2 selesai')
+    expect(html).toContain('1 todo')
+    expect(html).toContain('1 proses')
+    expect(html).toContain('2 selesai')
 
     expect(html).toContain('data-testid="subject-filter-all"')
     expect(html).toContain('Semua mapel')

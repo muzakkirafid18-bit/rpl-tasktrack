@@ -51,17 +51,19 @@ export default function JournalRail({
       aria-label="Navigasi dan ringkasan tugas"
       className="flex flex-col gap-6 border-b border-[var(--hair)] pb-5 lg:sticky lg:top-20 lg:self-start lg:border-r lg:border-b-0 lg:pr-6 lg:pb-0"
     >
-      {/* 1. Compact Progress Summary (single clean bar, no redundant donut) */}
+      {/* 1. Luminous Progress Summary */}
       <div>
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-xs font-medium text-[var(--muted)]">Progres selesai</span>
+          <span className="text-xs font-medium text-[var(--soft)]">Progres selesai</span>
           <div className="flex items-baseline gap-2">
             <span className="font-mono text-xs text-[var(--muted)] tabular-nums">
               {stats.done}/{stats.total}
             </span>
             <span
               data-testid="rail-completion-percent"
-              className="text-lg font-semibold tracking-[-0.02em] text-[var(--ink)] tabular-nums"
+              className={`text-lg font-semibold tracking-[-0.02em] tabular-nums ${
+                pct > 0 ? 'text-[#9CE5C6]' : 'text-[var(--ink)]'
+              }`}
             >
               {pct}%
             </span>
@@ -74,39 +76,70 @@ export default function JournalRail({
           aria-valuenow={pct}
           aria-valuemin={0}
           aria-valuemax={100}
-          className="mt-2.5 h-[3px] w-full overflow-hidden rounded-full bg-[rgba(244,241,234,0.12)]"
+          className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[rgba(244,241,234,0.1)]"
         >
           <div
-            className="h-full bg-[var(--aurora)] transition-[width] duration-500"
-            style={{ width: `${pct}%` }}
+            className="h-full rounded-full transition-[width] duration-500"
+            style={{
+              width: `${pct}%`,
+              background: 'linear-gradient(90deg, #6ED3CF 0%, #7DD3B0 100%)',
+              boxShadow: pct > 0 ? '0 0 10px rgba(125, 211, 176, 0.45)' : 'none',
+            }}
           />
         </div>
 
-        <p
+        <div
           data-testid="rail-status-breakdown"
-          className="mt-2.5 text-xs text-[var(--muted)] tabular-nums"
+          className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs tabular-nums"
         >
-          {stats.todo} todo · {stats.inProgress} proses · {stats.done} selesai
-        </p>
+          <span className="inline-flex items-center gap-1 text-[var(--soft)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#C8D2DC]" aria-hidden="true" />
+            {stats.todo} todo
+          </span>
+          <span className="text-[var(--hair)]" aria-hidden="true">·</span>
+          <span className="inline-flex items-center gap-1 text-[#F5CBA0]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#F0B878]" aria-hidden="true" />
+            {stats.inProgress} proses
+          </span>
+          <span className="text-[var(--hair)]" aria-hidden="true">·</span>
+          <span className="inline-flex items-center gap-1 text-[#9CE5C6]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#7DD3B0]" aria-hidden="true" />
+            {stats.done} selesai
+          </span>
+        </div>
       </div>
 
-      {/* 2. Fokus Navigation (borderless quiet list on desktop, scrollable pills on mobile) */}
+      {/* 2. Fokus Navigation (color-coded active states) */}
       <div>
         <p className="mb-2 text-xs font-medium text-[var(--muted)]">Fokus</p>
-        <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:pb-0">
+        <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
           <button
             type="button"
             data-testid="focus-filter-all"
             aria-pressed={urgencyPreset === 'all'}
             onClick={() => handleFocusClick('all')}
-            className={`inline-flex min-h-[40px] shrink-0 items-center justify-between gap-3 rounded-[4px] px-3 text-left text-sm transition-colors lg:w-full ${
+            className={`inline-flex min-h-[38px] shrink-0 items-center justify-between gap-3 rounded-[6px] border px-3 text-left text-sm transition-colors lg:w-full ${
               urgencyPreset === 'all'
-                ? 'bg-[rgba(244,241,234,0.11)] font-medium text-[var(--ink)]'
-                : 'text-[var(--soft)] hover:bg-[rgba(244,241,234,0.05)] hover:text-[var(--ink)]'
+                ? 'border-[#7DD3B0]/40 bg-[#7DD3B0]/12 font-medium text-[var(--ink)]'
+                : 'border-transparent text-[var(--soft)] hover:bg-[rgba(244,241,234,0.05)] hover:text-[var(--ink)]'
             }`}
           >
-            <span>Semua tugas</span>
-            <span className="font-mono text-xs text-[var(--muted)] tabular-nums">
+            <span className="inline-flex items-center gap-2.5">
+              <span
+                className={`h-2 w-2 shrink-0 rounded-full ${
+                  urgencyPreset === 'all' ? 'bg-[#7DD3B0]' : 'bg-[var(--line)]'
+                }`}
+                aria-hidden="true"
+              />
+              <span>Semua tugas</span>
+            </span>
+            <span
+              className={`rounded-[4px] px-1.5 py-0.5 font-mono text-[11px] tabular-nums ${
+                urgencyPreset === 'all'
+                  ? 'bg-[#7DD3B0]/18 text-[#9CE5C6]'
+                  : 'text-[var(--muted)]'
+              }`}
+            >
               {stats.total}
             </span>
           </button>
@@ -116,10 +149,10 @@ export default function JournalRail({
             data-testid="focus-filter-urgent"
             aria-pressed={urgencyPreset === 'urgent'}
             onClick={() => handleFocusClick('urgent')}
-            className={`inline-flex min-h-[40px] shrink-0 items-center justify-between gap-3 rounded-[4px] px-3 text-left text-sm transition-colors lg:w-full ${
+            className={`inline-flex min-h-[38px] shrink-0 items-center justify-between gap-3 rounded-[6px] border px-3 text-left text-sm transition-colors lg:w-full ${
               urgencyPreset === 'urgent'
-                ? 'bg-[#F28B82]/14 font-medium text-[#F7B2AC]'
-                : 'text-[var(--soft)] hover:bg-[rgba(244,241,234,0.05)] hover:text-[var(--ink)]'
+                ? 'border-[#F28B82]/55 bg-[#F28B82]/16 font-medium text-[#F7B2AC]'
+                : 'border-transparent text-[var(--soft)] hover:bg-[#F28B82]/8 hover:text-[var(--ink)]'
             }`}
           >
             <span className="inline-flex items-center gap-2.5">
@@ -127,7 +160,7 @@ export default function JournalRail({
               <span>Mepet &amp; terlambat</span>
             </span>
             {stats.urgentCount > 0 && (
-              <span className="font-mono text-xs font-medium text-[#F7B2AC] tabular-nums">
+              <span className="rounded-[4px] bg-[#F28B82]/18 px-1.5 py-0.5 font-mono text-[11px] font-medium text-[#F7B2AC] tabular-nums">
                 {stats.urgentCount}
               </span>
             )}
@@ -138,10 +171,10 @@ export default function JournalRail({
             data-testid="focus-filter-high"
             aria-pressed={urgencyPreset === 'high'}
             onClick={() => handleFocusClick('high')}
-            className={`inline-flex min-h-[40px] shrink-0 items-center justify-between gap-3 rounded-[4px] px-3 text-left text-sm transition-colors lg:w-full ${
+            className={`inline-flex min-h-[38px] shrink-0 items-center justify-between gap-3 rounded-[6px] border px-3 text-left text-sm transition-colors lg:w-full ${
               urgencyPreset === 'high'
-                ? 'bg-[#F0B878]/14 font-medium text-[#F5CBA0]'
-                : 'text-[var(--soft)] hover:bg-[rgba(244,241,234,0.05)] hover:text-[var(--ink)]'
+                ? 'border-[#F0B878]/55 bg-[#F0B878]/16 font-medium text-[#F5CBA0]'
+                : 'border-transparent text-[var(--soft)] hover:bg-[#F0B878]/8 hover:text-[var(--ink)]'
             }`}
           >
             <span className="inline-flex items-center gap-2">
@@ -149,7 +182,7 @@ export default function JournalRail({
               <span>Prioritas tinggi</span>
             </span>
             {highPriorityCount > 0 && (
-              <span className="font-mono text-xs text-[var(--muted)] tabular-nums">
+              <span className="rounded-[4px] bg-[#F0B878]/16 px-1.5 py-0.5 font-mono text-[11px] font-medium text-[#F5CBA0] tabular-nums">
                 {highPriorityCount}
               </span>
             )}
@@ -157,7 +190,7 @@ export default function JournalRail({
         </div>
       </div>
 
-      {/* 3. Mata Pelajaran Index */}
+      {/* 3. Mata Pelajaran Index (subject-tinted active highlight matching TaskModal) */}
       <div>
         <div className="mb-2 flex items-center justify-between gap-2">
           <p className="text-xs font-medium text-[var(--muted)]">Mata pelajaran</p>
@@ -165,22 +198,22 @@ export default function JournalRail({
             type="button"
             data-testid="rail-open-subjects"
             onClick={onOpenSubjects}
-            className="min-h-[32px] px-1.5 text-xs text-[var(--muted)] transition-colors hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
+            className="min-h-[30px] rounded-[4px] px-1.5 text-xs text-[#86C5F0] transition-colors hover:bg-[#86C5F0]/12 hover:text-[#AED7F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
           >
             Kelola
           </button>
         </div>
 
-        <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:pb-0">
+        <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
           <button
             type="button"
             data-testid="subject-filter-all"
             aria-pressed={filters.subjectId === 'all'}
             onClick={() => onChangeFilters?.({ subjectId: 'all' })}
-            className={`inline-flex min-h-[40px] shrink-0 items-center justify-between gap-3 rounded-[4px] px-3 text-left text-sm transition-colors lg:w-full ${
+            className={`inline-flex min-h-[36px] shrink-0 items-center justify-between gap-3 rounded-[6px] border px-3 text-left text-sm transition-colors lg:w-full ${
               filters.subjectId === 'all'
-                ? 'bg-[rgba(244,241,234,0.11)] font-medium text-[var(--ink)]'
-                : 'text-[var(--soft)] hover:bg-[rgba(244,241,234,0.05)] hover:text-[var(--ink)]'
+                ? 'border-[rgba(244,241,234,0.24)] bg-[rgba(244,241,234,0.1)] font-medium text-[var(--ink)]'
+                : 'border-transparent text-[var(--soft)] hover:bg-[rgba(244,241,234,0.05)] hover:text-[var(--ink)]'
             }`}
           >
             <span className="truncate">Semua mapel</span>
@@ -192,6 +225,7 @@ export default function JournalRail({
           {subjects.map((subject) => {
             const isActive = filters.subjectId === subject.id
             const token = SUBJECT_COLORS[subject.color] || SUBJECT_COLORS.slate
+            const hex = token.hex || '#C8D2DC'
             const count = taskCountBySubject[subject.id] || 0
 
             return (
@@ -201,11 +235,19 @@ export default function JournalRail({
                 data-testid={`subject-filter-${subject.id}`}
                 aria-pressed={isActive}
                 onClick={() => handleSubjectClick(subject.id)}
-                className={`inline-flex min-h-[40px] max-w-full shrink-0 items-center justify-between gap-3 rounded-[4px] px-3 text-left text-sm transition-colors lg:w-full ${
+                className={`inline-flex min-h-[36px] max-w-full shrink-0 items-center justify-between gap-3 rounded-[6px] border px-3 text-left text-sm transition-all lg:w-full ${
                   isActive
-                    ? 'bg-[rgba(244,241,234,0.11)] font-medium text-[var(--ink)]'
-                    : 'text-[var(--soft)] hover:bg-[rgba(244,241,234,0.05)] hover:text-[var(--ink)]'
+                    ? 'font-medium text-[var(--ink)]'
+                    : 'border-transparent text-[var(--soft)] hover:bg-[rgba(244,241,234,0.05)] hover:text-[var(--ink)]'
                 }`}
+                style={
+                  isActive
+                    ? {
+                        borderColor: `${hex}70`,
+                        backgroundColor: `${hex}1A`,
+                      }
+                    : undefined
+                }
               >
                 <span className="flex min-w-0 items-center gap-2.5">
                   <span
@@ -214,7 +256,10 @@ export default function JournalRail({
                   />
                   <span className="truncate">{subject.name}</span>
                 </span>
-                <span className="shrink-0 font-mono text-xs text-[var(--muted)] tabular-nums">
+                <span
+                  className="shrink-0 font-mono text-xs tabular-nums"
+                  style={{ color: isActive ? hex : 'var(--muted)' }}
+                >
                   {count}
                 </span>
               </button>
@@ -223,13 +268,13 @@ export default function JournalRail({
         </div>
       </div>
 
-      {/* 4. Quiet Utility Footer (desktop; mobile uses MobileBottomNav for Backup) */}
+      {/* 4. Quiet Utility Footer (desktop) */}
       <div className="hidden flex-col gap-1 border-t border-[var(--hair)] pt-4 lg:flex">
         {hasActiveFilters && (
           <button
             type="button"
             onClick={onResetFilters}
-            className="inline-flex min-h-[36px] items-center rounded-[4px] px-3 text-left text-xs font-medium text-[var(--ink)] transition-colors hover:bg-[rgba(244,241,234,0.06)]"
+            className="inline-flex min-h-[34px] items-center rounded-[5px] px-3 text-left text-xs font-medium text-[#AED7F5] transition-colors hover:bg-[#86C5F0]/12"
           >
             Reset filter aktif
           </button>
@@ -239,7 +284,7 @@ export default function JournalRail({
           <button
             type="button"
             onClick={onClearCompleted}
-            className="inline-flex min-h-[36px] items-center rounded-[4px] px-3 text-left text-xs text-[var(--muted)] transition-colors hover:bg-[#F28B82]/10 hover:text-[#F7B2AC]"
+            className="inline-flex min-h-[34px] items-center rounded-[5px] px-3 text-left text-xs text-[var(--muted)] transition-colors hover:bg-[#F28B82]/12 hover:text-[#F7B2AC]"
           >
             Bersihkan {stats.done} selesai
           </button>
@@ -249,7 +294,7 @@ export default function JournalRail({
           type="button"
           data-testid="rail-open-backup"
           onClick={onOpenBackup}
-          className="inline-flex min-h-[36px] items-center rounded-[4px] px-3 text-left text-xs text-[var(--muted)] transition-colors hover:bg-[rgba(244,241,234,0.06)] hover:text-[var(--ink)]"
+          className="inline-flex min-h-[34px] items-center rounded-[5px] px-3 text-left text-xs text-[var(--muted)] transition-colors hover:bg-[rgba(244,241,234,0.06)] hover:text-[var(--ink)]"
         >
           Backup &amp; pindah perangkat
         </button>

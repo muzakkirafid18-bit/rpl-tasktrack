@@ -7,6 +7,7 @@ import {
   cycleTaskStatusValue,
   filterAndSortTasks,
 } from './utils/taskUtils'
+import { SUBJECT_COLORS } from './data/defaultData'
 import ColdwaterFogHero from './components/ColdwaterFogHero'
 import KineticBand from './components/KineticBand'
 import Navbar from './components/Navbar'
@@ -140,6 +141,17 @@ export default function App() {
     filters.priority !== 'all' ||
     filters.status !== 'all' ||
     filters.urgencyPreset !== 'all'
+
+  // Dynamic workspace accent color reacting to active subject or focus filter
+  const workspaceAccentHex = useMemo(() => {
+    if (filters.subjectId !== 'all') {
+      const sub = subjectMap[filters.subjectId]
+      return SUBJECT_COLORS[sub?.color]?.hex || '#7DD3B0'
+    }
+    if (filters.urgencyPreset === 'urgent') return '#F28B82'
+    if (filters.urgencyPreset === 'high') return '#F0B878'
+    return '#7DD3B0'
+  }, [filters.subjectId, filters.urgencyPreset, subjectMap])
 
   // Smart focus switching: if clicking a focus badge (e.g. Mepet = 2) while another
   // subject filter would silently produce 0 matches, clear the conflicting subject filter
@@ -326,77 +338,110 @@ export default function App() {
             workspaceVisible ? 'is-visible' : ''
           }`}
         >
-          {/* Clean Workspace Header (no redundant eyebrow badge) */}
-          <div className="cold-text-shadow flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between">
-            <h2 className="text-2xl font-medium tracking-[-0.03em] text-[var(--ink)] sm:text-3xl">
-              {['Agenda', '&', 'Progres', 'Belajar'].map((word, idx) => (
-                <span key={word} className="kinetic-word-clip mr-[0.26em] last:mr-0">
-                  <span
-                    className="kinetic-word"
-                    style={{ transitionDelay: `${idx * 75}ms` }}
-                  >
-                    {word}
+          {/* Clean Workspace Header with subtle live status badge */}
+          <div className="cold-text-shadow flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="text-2xl font-medium tracking-[-0.03em] text-[var(--ink)] sm:text-3xl">
+                {['Agenda', '&', 'Progres', 'Belajar'].map((word, idx) => (
+                  <span key={word} className="kinetic-word-clip mr-[0.26em] last:mr-0">
+                    <span
+                      className="kinetic-word"
+                      style={{ transitionDelay: `${idx * 75}ms` }}
+                    >
+                      {word}
+                    </span>
                   </span>
+                ))}
+              </h2>
+              {stats.total > 0 && stats.completionPercent === 100 ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#7DD3B0]/45 bg-[#7DD3B0]/14 px-2.5 py-0.5 text-xs font-medium text-[#9CE5C6]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#7DD3B0]" aria-hidden="true" />
+                  Semua tuntas
                 </span>
-              ))}
-            </h2>
+              ) : stats.urgentCount > 0 ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F28B82]/40 bg-[#F28B82]/14 px-2.5 py-0.5 text-xs font-medium text-[#F7B2AC]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#F28B82]" aria-hidden="true" />
+                  {stats.urgentCount} tenggat mepet
+                </span>
+              ) : null}
+            </div>
             <p className="text-sm text-[var(--soft)]">
               {todayLabel} · Tersimpan otomatis di browser ini
             </p>
           </div>
 
-          {/* Single Unified Architectural Surface (zero box-inside-box clutter) */}
-          <div className="workspace-sheet rounded-[6px] p-4 sm:p-6 lg:p-7">
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[232px_minmax(0,1fr)] lg:gap-8">
-              <JournalRail
-                stats={stats}
-                highPriorityCount={highPriorityCount}
-                subjects={subjects}
-                taskCountBySubject={taskCountBySubject}
-                filters={filters}
-                onSelectFocus={handleSelectFocus}
-                onChangeFilters={(partial) => setFilters((prev) => ({ ...prev, ...partial }))}
-                onResetFilters={() => setFilters(DEFAULT_FILTERS)}
-                onClearCompleted={handleClearCompleted}
-                onOpenSubjects={() => setSubjectsModalOpen(true)}
-                onOpenBackup={() => setBackupModalOpen(true)}
-              />
+          {/* Single Unified Architectural Surface with dynamic reactive accent top edge */}
+          <div className="workspace-sheet relative overflow-hidden rounded-[8px]">
+            <div
+              aria-hidden="true"
+              className="h-[3px] w-full transition-all duration-300"
+              style={{
+                background:
+                  filters.subjectId === 'all' && filters.urgencyPreset === 'all'
+                    ? 'linear-gradient(90deg, #7DD3B0 0%, #86C5F0 45%, #F0B878 82%, transparent 100%)'
+                    : `linear-gradient(90deg, ${workspaceAccentHex} 0%, ${workspaceAccentHex}66 55%, transparent 100%)`,
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 left-0 h-44 w-full opacity-14 transition-all duration-500"
+              style={{
+                background: `radial-gradient(ellipse at 14% 0%, ${workspaceAccentHex} 0%, transparent 62%)`,
+              }}
+            />
 
-              <div className="min-w-0 space-y-6">
-                <QuickAddBar
+            <div className="relative p-4 sm:p-6 lg:p-7">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-[236px_minmax(0,1fr)] lg:gap-8">
+                <JournalRail
+                  stats={stats}
+                  highPriorityCount={highPriorityCount}
                   subjects={subjects}
-                  subjectMap={subjectMap}
-                  defaultSubjectId={subjects[0]?.id || 'umum'}
+                  taskCountBySubject={taskCountBySubject}
                   filters={filters}
+                  onSelectFocus={handleSelectFocus}
                   onChangeFilters={(partial) => setFilters((prev) => ({ ...prev, ...partial }))}
                   onResetFilters={() => setFilters(DEFAULT_FILTERS)}
-                  onQuickAdd={handleQuickAdd}
-                  onOpenNewTaskModal={() => handleOpenNewTask('todo')}
-                  totalFiltered={filteredTasks.length}
+                  onClearCompleted={handleClearCompleted}
+                  onOpenSubjects={() => setSubjectsModalOpen(true)}
+                  onOpenBackup={() => setBackupModalOpen(true)}
                 />
 
-                {viewMode === 'kanban' ? (
-                  <TaskKanbanView
-                    tasks={filteredTasks}
+                <div className="min-w-0 space-y-6">
+                  <QuickAddBar
+                    subjects={subjects}
                     subjectMap={subjectMap}
-                    onStatusChange={handleStatusChange}
-                    onEdit={handleEditTask}
-                    onDelete={handleDeleteTask}
-                    onOpenNewTaskWithStatus={handleOpenNewTask}
-                  />
-                ) : (
-                  <TaskLedgerView
-                    tasks={filteredTasks}
-                    subjectMap={subjectMap}
-                    hasActiveFilters={hasActiveFilters}
-                    onCycleStatus={handleCycleStatus}
-                    onStatusChange={handleStatusChange}
-                    onEdit={handleEditTask}
-                    onDelete={handleDeleteTask}
-                    onOpenNewTask={() => handleOpenNewTask('todo')}
+                    defaultSubjectId={subjects[0]?.id || 'umum'}
+                    filters={filters}
+                    onChangeFilters={(partial) => setFilters((prev) => ({ ...prev, ...partial }))}
                     onResetFilters={() => setFilters(DEFAULT_FILTERS)}
+                    onQuickAdd={handleQuickAdd}
+                    onOpenNewTaskModal={() => handleOpenNewTask('todo')}
+                    totalFiltered={filteredTasks.length}
                   />
-                )}
+
+                  {viewMode === 'kanban' ? (
+                    <TaskKanbanView
+                      tasks={filteredTasks}
+                      subjectMap={subjectMap}
+                      onStatusChange={handleStatusChange}
+                      onEdit={handleEditTask}
+                      onDelete={handleDeleteTask}
+                      onOpenNewTaskWithStatus={handleOpenNewTask}
+                    />
+                  ) : (
+                    <TaskLedgerView
+                      tasks={filteredTasks}
+                      subjectMap={subjectMap}
+                      hasActiveFilters={hasActiveFilters}
+                      onCycleStatus={handleCycleStatus}
+                      onStatusChange={handleStatusChange}
+                      onEdit={handleEditTask}
+                      onDelete={handleDeleteTask}
+                      onOpenNewTask={() => handleOpenNewTask('todo')}
+                      onResetFilters={() => setFilters(DEFAULT_FILTERS)}
+                    />
+                  )}
+                </div>
               </div>
             </div>
           </div>

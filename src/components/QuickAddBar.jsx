@@ -8,9 +8,17 @@ const SORT_OPTIONS = [
   { value: 'newest', label: 'Terbaru' },
 ]
 
-const FOCUS_LABELS = {
-  urgent: 'Mepet & terlambat',
-  high: 'Prioritas tinggi',
+const FOCUS_CHIP = {
+  urgent: {
+    label: 'Mepet & terlambat',
+    className: 'border-[#F28B82]/50 bg-[#F28B82]/14 text-[#F7B2AC]',
+    dotClass: 'bg-[#F28B82]',
+  },
+  high: {
+    label: 'Prioritas tinggi',
+    className: 'border-[#F0B878]/50 bg-[#F0B878]/14 text-[#F5CBA0]',
+    dotClass: 'bg-[#F0B878]',
+  },
 }
 
 export default function QuickAddBar({
@@ -56,16 +64,23 @@ export default function QuickAddBar({
 
   const activeChips = []
   if (filters.urgencyPreset && filters.urgencyPreset !== 'all') {
+    const presetMeta = FOCUS_CHIP[filters.urgencyPreset]
     activeChips.push({
       key: 'urgency',
-      label: FOCUS_LABELS[filters.urgencyPreset] || filters.urgencyPreset,
+      label: presetMeta?.label || filters.urgencyPreset,
+      className: presetMeta?.className || 'border-[var(--hair)] bg-[rgba(244,241,234,0.08)] text-[var(--ink)]',
+      dotClass: presetMeta?.dotClass || 'bg-[var(--ink)]',
       onRemove: () => onChangeFilters?.({ urgencyPreset: 'all' }),
     })
   }
   if (filters.subjectId && filters.subjectId !== 'all') {
+    const sub = subjectMap[filters.subjectId]
+    const subToken = SUBJECT_COLORS[sub?.color] || SUBJECT_COLORS.slate
     activeChips.push({
       key: 'subject',
-      label: subjectMap[filters.subjectId]?.name || filters.subjectId,
+      label: sub?.name || filters.subjectId,
+      className: subToken.badge,
+      dotClass: subToken.dot,
       onRemove: () => onChangeFilters?.({ subjectId: 'all' }),
     })
   }
@@ -73,16 +88,18 @@ export default function QuickAddBar({
     activeChips.push({
       key: 'query',
       label: `"${filters.query.trim()}"`,
+      className: 'border-[#86C5F0]/45 bg-[#86C5F0]/14 text-[#AED7F5]',
+      dotClass: 'bg-[#86C5F0]',
       onRemove: () => onChangeFilters?.({ query: '' }),
     })
   }
 
   return (
-    <section aria-label="Pencarian, pengurutan, dan tambah cepat tugas" className="space-y-4">
-      {/* Row 1: Spacious Search + Calm Sort Controls + Count */}
+    <section aria-label="Pencarian, pengurutan, dan tambah cepat tugas" className="space-y-3.5">
+      {/* Row 1: Spacious Search + Color-Tinted Sort Controls + Count */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative min-w-0 flex-1 sm:max-w-md">
-          <IconSearch className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
+        <div className="group relative min-w-0 flex-1 sm:max-w-md">
+          <IconSearch className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--muted)] transition-colors group-focus-within:text-[#7DD3B0]" />
           <input
             type="search"
             data-testid="task-search-input"
@@ -90,7 +107,7 @@ export default function QuickAddBar({
             onChange={(e) => onChangeFilters?.({ query: e.target.value })}
             placeholder="Cari judul tugas atau catatan..."
             aria-label="Cari tugas"
-            className="min-h-[42px] w-full rounded-[4px] border border-[var(--hair)] bg-[rgba(10,13,17,0.44)] py-2 pr-10 pl-9.5 text-base text-[var(--ink)] placeholder:text-[var(--muted)] transition-colors focus:border-[var(--line)] focus:bg-[rgba(10,13,17,0.68)] focus:outline-none sm:text-sm"
+            className="min-h-[42px] w-full rounded-[6px] border border-[var(--hair)] bg-[rgba(10,13,17,0.48)] py-2 pr-10 pl-9.5 text-base text-[var(--ink)] placeholder:text-[var(--muted)] transition-colors focus:border-[#7DD3B0]/55 focus:bg-[rgba(10,13,17,0.72)] focus:outline-none sm:text-sm"
           />
           {filters.query && (
             <button
@@ -108,7 +125,7 @@ export default function QuickAddBar({
           <div
             role="group"
             aria-label="Urutkan tugas"
-            className="inline-flex items-center gap-0.5 rounded-[4px] border border-[var(--hair)] bg-[rgba(10,13,17,0.36)] p-0.5"
+            className="inline-flex items-center gap-0.5 rounded-[6px] border border-[var(--hair)] bg-[rgba(10,13,17,0.42)] p-0.5"
           >
             {SORT_OPTIONS.map((opt) => {
               const active = (filters.sortBy || 'deadline') === opt.value
@@ -118,10 +135,10 @@ export default function QuickAddBar({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onChangeFilters?.({ sortBy: opt.value })}
-                  className={`min-h-[36px] rounded-[3px] px-3 text-xs font-medium transition-colors ${
+                  className={`min-h-[34px] rounded-[4px] border px-3 text-xs font-medium transition-colors ${
                     active
-                      ? 'bg-[rgba(244,241,234,0.13)] text-[var(--ink)]'
-                      : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                      ? 'border-[#86C5F0]/45 bg-[#86C5F0]/14 text-[#AED7F5]'
+                      : 'border-transparent text-[var(--muted)] hover:text-[var(--ink)]'
                   }`}
                 >
                   {opt.label}
@@ -130,19 +147,19 @@ export default function QuickAddBar({
             })}
           </div>
 
-          <span className="font-mono text-xs text-[var(--muted)] tabular-nums">
+          <span className="rounded-[4px] border border-[var(--hair)] bg-[rgba(244,241,234,0.04)] px-2 py-1 font-mono text-xs text-[var(--soft)] tabular-nums">
             {totalFiltered} tugas
           </span>
         </div>
       </div>
 
-      {/* Row 2: Clean Inline Quick-Add Strip */}
+      {/* Row 2: Luminous Inline Quick-Add Strip */}
       <form
         data-testid="quick-add-form"
         onSubmit={handleQuickSubmit}
-        className="group flex items-center gap-2.5 rounded-[6px] border border-[var(--hair)] bg-[rgba(10,13,17,0.42)] px-2.5 py-1.5 transition-colors focus-within:border-[#7DD3B0]/55 focus-within:bg-[rgba(10,13,17,0.68)]"
+        className="group flex items-center gap-2.5 rounded-[6px] border border-[var(--hair)] bg-[rgba(10,13,17,0.44)] px-2.5 py-1.5 transition-colors focus-within:border-[#7DD3B0]/55 focus-within:bg-[rgba(10,13,17,0.72)]"
       >
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] bg-[#7DD3B0]/14 text-[#7DD3B0] transition-colors group-focus-within:bg-[#7DD3B0] group-focus-within:text-[#151A20]">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] bg-[#7DD3B0]/16 text-[#7DD3B0] transition-colors group-focus-within:bg-[#7DD3B0] group-focus-within:text-[#151A20]">
           <IconPlus className="h-3.5 w-3.5" />
         </span>
 
@@ -159,10 +176,10 @@ export default function QuickAddBar({
         {activeQuickSubject && (
           <span
             title={`Akan masuk ke mapel ${activeQuickSubject.name}`}
-            className="hidden items-center gap-1.5 rounded-[4px] border border-[var(--hair)] bg-[rgba(244,241,234,0.04)] px-2 py-1 text-[11px] text-[var(--soft)] md:inline-flex"
+            className={`hidden items-center gap-1.5 rounded-[5px] border px-2 py-1 text-[11px] font-medium md:inline-flex ${activeQuickToken.badge}`}
           >
             <span className={`h-1.5 w-1.5 rounded-full ${activeQuickToken.dot}`} aria-hidden="true" />
-            <span className="max-w-[120px] truncate">{activeQuickSubject.name}</span>
+            <span className="max-w-[125px] truncate">{activeQuickSubject.name}</span>
           </span>
         )}
 
@@ -171,7 +188,7 @@ export default function QuickAddBar({
             type="submit"
             data-testid="quick-add-submit"
             disabled={!quickTitle.trim()}
-            className={`min-h-[34px] items-center justify-center rounded-[4px] bg-[var(--cta-bg)] px-3 text-xs font-semibold text-[var(--cta-ink)] transition-opacity hover:bg-[var(--cta-hover)] disabled:pointer-events-none disabled:opacity-30 ${
+            className={`min-h-[34px] items-center justify-center rounded-[5px] bg-[var(--cta-bg)] px-3 text-xs font-semibold text-[var(--cta-ink)] transition-opacity hover:bg-[var(--cta-hover)] disabled:pointer-events-none disabled:opacity-30 ${
               quickTitle.trim() ? 'inline-flex' : 'hidden sm:inline-flex'
             }`}
           >
@@ -182,7 +199,7 @@ export default function QuickAddBar({
             type="button"
             data-testid="open-task-modal-btn"
             onClick={onOpenNewTaskModal}
-            className="hidden min-h-[34px] items-center gap-1.5 rounded-[4px] border border-[var(--hair)] px-2.5 text-xs font-medium text-[var(--soft)] transition-colors hover:border-[var(--line)] hover:bg-[rgba(244,241,234,0.06)] hover:text-[var(--ink)] sm:inline-flex"
+            className="hidden min-h-[34px] items-center gap-1.5 rounded-[5px] border border-[#F0B878]/35 bg-[#F0B878]/10 px-2.5 text-xs font-medium text-[#F5CBA0] transition-colors hover:border-[#F0B878]/60 hover:bg-[#F0B878]/18 sm:inline-flex"
           >
             <IconCalendar className="h-3.5 w-3.5 text-[#F0B878]" />
             <span>Opsi lengkap</span>
@@ -190,7 +207,7 @@ export default function QuickAddBar({
         </div>
       </form>
 
-      {/* Row 3: Active Filter Context Chips (only shown when filtered) */}
+      {/* Row 3: Color-Coded Active Filter Context Chips */}
       {activeChips.length > 0 && (
         <div
           data-testid="active-filter-chips"
@@ -203,17 +220,18 @@ export default function QuickAddBar({
               type="button"
               onClick={chip.onRemove}
               aria-label={`Hapus filter ${chip.label}`}
-              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-[4px] border border-[var(--hair)] bg-[rgba(244,241,234,0.07)] px-2.5 text-[var(--ink)] transition-colors hover:border-[var(--line)]"
+              className={`inline-flex min-h-[30px] items-center gap-1.5 rounded-[5px] border px-2.5 font-medium transition-opacity hover:opacity-85 ${chip.className}`}
             >
+              <span className={`h-1.5 w-1.5 rounded-full ${chip.dotClass}`} aria-hidden="true" />
               <span>{chip.label}</span>
-              <IconClose className="h-3 w-3 text-[var(--muted)]" />
+              <IconClose className="ml-0.5 h-3 w-3 opacity-75" />
             </button>
           ))}
           {onResetFilters && (
             <button
               type="button"
               onClick={onResetFilters}
-              className="min-h-[32px] px-2 text-[var(--muted)] underline decoration-[var(--hair)] underline-offset-4 transition-colors hover:text-[var(--ink)]"
+              className="min-h-[30px] px-2 text-[var(--muted)] underline decoration-[var(--hair)] underline-offset-4 transition-colors hover:text-[var(--ink)]"
             >
               Reset semua
             </button>
