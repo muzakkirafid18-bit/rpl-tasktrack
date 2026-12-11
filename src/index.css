@@ -1,0 +1,374 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Azeret Mono", ui-monospace, Menlo, Consolas, monospace;
+  --font-hand: "Shantell Sans", "Trebuchet MS", sans-serif;
+
+  --color-arctic-bg: #151a20;
+  --color-arctic-panel: #1b222a;
+  --color-arctic-panel-2: #12171c;
+  --color-arctic-ink: #f4f1ea;
+}
+
+:root {
+  --ink: #f4f1ea;
+  --soft: rgba(244, 241, 234, 0.78);
+  --muted: rgba(244, 241, 234, 0.56);
+  --line: rgba(244, 241, 234, 0.34);
+  --hair: rgba(244, 241, 234, 0.18);
+  --surface: rgba(14, 17, 21, 0.58);
+  --surface-hover: rgba(14, 17, 21, 0.74);
+  --surface-deep: rgba(10, 13, 17, 0.48);
+  --canvas: #151a20;
+  --glass-bg: rgba(14, 17, 21, 0.72);
+  --cta-bg: #f4f1ea;
+  --cta-ink: #151a20;
+  --cta-hover: #ffffff;
+  --aurora: #7dd3b0;
+  --lamp: #f0b878;
+  --frost-red: #f28b82;
+  --pad: clamp(18px, 2.6vw, 40px);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--canvas);
+    color: var(--ink);
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--canvas);
+    color: var(--ink);
+    overflow-x: clip;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  select option {
+    background-color: #151a20;
+    color: #f4f1ea;
+  }
+
+  /* Keep form inputs at least 16px on mobile to prevent iOS Safari zoom */
+  @media (max-width: 639px) {
+    input[type="text"],
+    input[type="date"],
+    input[type="search"],
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+}
+
+.mono-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Continuous Coldwater frosted cabin-window atmosphere behind the workspace */
+.arctic-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background-color: #151a20;
+}
+
+.arctic-backdrop-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 42%;
+  filter: blur(22px) saturate(0.82) brightness(0.56);
+  transform: scale(1.1);
+}
+
+.arctic-backdrop-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      circle at 10% 94%,
+      rgba(214, 134, 68, 0.24) 0%,
+      rgba(214, 134, 68, 0.06) 32%,
+      transparent 60%
+    ),
+    radial-gradient(
+      circle at 72% 16%,
+      rgba(125, 211, 176, 0.14) 0%,
+      transparent 48%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(82, 92, 102, 0.32) 0%,
+      rgba(24, 30, 38, 0.56) 45%,
+      rgba(16, 20, 26, 0.72) 100%
+    );
+}
+
+.arctic-backdrop-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.09;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+}
+
+.arctic-backdrop-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 45%,
+    rgba(10, 13, 17, 0.45) 100%
+  );
+}
+
+/* Signature Coldwater frosted glass surface (matches .menu) */
+.frost-panel {
+  background: rgba(14, 17, 21, 0.58);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(244, 241, 234, 0.16);
+}
+
+.frost-card {
+  background: rgba(14, 17, 21, 0.54);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(244, 241, 234, 0.16);
+  transition: background-color 200ms ease, border-color 200ms ease;
+}
+
+.frost-card:hover {
+  background: rgba(14, 17, 21, 0.7);
+  border-color: rgba(244, 241, 234, 0.34);
+}
+
+.cold-text-shadow {
+  text-shadow: 0 1px 16px rgba(10, 13, 17, 0.42);
+}
+
+/* Seamless atmospheric bridge dissolving hero bottom (#12171d) into workspace fjord backdrop */
+.workspace-mist-bridge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: clamp(180px, 26vh, 280px);
+  pointer-events: none;
+  z-index: 0;
+  background: linear-gradient(
+    to bottom,
+    #12171d 0%,
+    rgba(18, 23, 29, 0.86) 28%,
+    rgba(18, 23, 29, 0.42) 66%,
+    rgba(18, 23, 29, 0) 100%
+  );
+}
+
+.workspace-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 650ms var(--ease), transform 750ms var(--ease);
+}
+
+.workspace-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Kinetic Typography System */
+.kinetic-mask {
+  mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
+}
+
+.kinetic-stroke {
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(244, 241, 234, 0.48);
+  transition: color 260ms ease, -webkit-text-stroke-color 260ms ease;
+}
+
+.kinetic-band:hover .kinetic-stroke {
+  -webkit-text-stroke-color: rgba(244, 241, 234, 0.78);
+}
+
+.kinetic-track {
+  will-change: transform;
+}
+
+.kinetic-track-slow {
+  animation: kineticScroll 34s linear infinite;
+}
+
+.kinetic-track-reverse {
+  animation: kineticScrollReverse 28s linear infinite;
+}
+
+.kinetic-band:hover .kinetic-track {
+  animation-play-state: paused;
+}
+
+@keyframes kineticScroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes kineticScrollReverse {
+  from {
+    transform: translate3d(-50%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Staggered line-mask kinetic headline reveal */
+.kinetic-word-clip {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.kinetic-word {
+  display: inline-block;
+  transform: translateY(112%);
+  opacity: 0;
+  transition: transform 700ms var(--ease), opacity 500ms ease;
+}
+
+.workspace-reveal.is-visible .kinetic-word {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+/* Kinetic vertical slot-roll hover on CTA text */
+.kinetic-roll {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  line-height: 1.15;
+}
+
+.kinetic-roll-inner {
+  display: block;
+  transition: transform 320ms var(--ease);
+}
+
+.kinetic-roll-clone {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  width: 100%;
+  display: block;
+  transition: transform 320ms var(--ease);
+}
+
+.group:hover .kinetic-roll-inner,
+.group:focus-visible .kinetic-roll-inner,
+.group:hover .kinetic-roll-clone,
+.group:focus-visible .kinetic-roll-clone {
+  transform: translateY(-100%);
+}
+
+/* Tactile kinetic pop-roll when metric numbers update */
+@keyframes kineticDigitIn {
+  from {
+    opacity: 0;
+    transform: translateY(45%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.kinetic-digit {
+  display: inline-block;
+  animation: kineticDigitIn 380ms var(--ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .kinetic-track-slow,
+  .kinetic-track-reverse,
+  .kinetic-digit {
+    animation: none !important;
+  }
+
+  .kinetic-word {
+    transform: none !important;
+    opacity: 1 !important;
+    transition: none !important;
+  }
+
+  .kinetic-roll-inner,
+  .kinetic-roll-clone {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+.safe-bottom {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.safe-content-bottom {
+  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 768px) {
+  .safe-content-bottom {
+    padding-bottom: 4.5rem;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #151a20;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(244, 241, 234, 0.24);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(244, 241, 234, 0.4);
+}

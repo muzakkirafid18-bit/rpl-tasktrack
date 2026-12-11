@@ -1,0 +1,18 @@
+{
+  "name": "RPL TaskTrack — Study Tracker & Manajemen Tugas",
+  "short_name": "RPL Task",
+  "description": "Manajemen tugas sekolah dan tracker belajar harian untuk siswa SMK jurusan RPL.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#151A20",
+  "theme_color": "#151A20",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
